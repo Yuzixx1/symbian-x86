@@ -1,0 +1,2 @@
+/* QStandardItemModel -- CamelCase Qt include spelling alias. */
+#include <qstandarditemmodel.h>

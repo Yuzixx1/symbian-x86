@@ -57,7 +57,17 @@ extern "C" int memcmp(const void* a, const void* b, size_t n)
     return 0;
     }
 extern "C" void memclr(void* d, size_t n) { memset(d, 0, n); }
-extern "C" int memcompare(const void* a, const void* b, size_t n) { return memcmp(a, b, n); }
+// Genuine 4-arg EUSER memcompare (e32cmn.h:53 / mem.cpp:147): compare
+// Min(aLeftLen,aRightLen) bytes and return the first signed difference, or
+// aLeftLen-aRightLen on tie.  The old 3-arg shim misread the args, so for two
+// identical 11-byte descriptors it returned left[0]-0xF0 = -157, making
+// Mem::Compare report unequal for exact name matches (WSERV INI KErrNotFound).
+extern "C" int memcompare(const unsigned char* aLeft, int aLeftLen, const unsigned char* aRight, int aRightLen)
+    {
+    int n = aLeftLen < aRightLen ? aLeftLen : aRightLen;
+    while (n--) { if (*aLeft != *aRight) return *aLeft - *aRight; ++aLeft; ++aRight; }
+    return aLeftLen - aRightLen;
+    }
 
 // No C++ runtime in the port: pure-virtual calls and static destructors never
 // run in these library images, but the ABI symbols must still be present.

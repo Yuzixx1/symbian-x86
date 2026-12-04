@@ -1,0 +1,2 @@
+/* QMessageBox -- PORT SUBSTITUTE spelling alias. */
+#include <qmessagebox.h>

@@ -1,0 +1,2 @@
+/* QKeyEventTransition -- PORT SUBSTITUTE spelling alias. */
+#include <qkeyeventtransition.h>

@@ -1,0 +1,27 @@
+# provider ordinal symbol (IAT slot order)
+euser 196 _ZN12CTrapCleanup3NewEv
+euser 428 _ZN16CActiveScheduler7InstallEPS_
+euser 430 _ZN16CActiveSchedulerC1Ev
+euser 593 _ZN4User12LeaveIfErrorEi
+euser 604 _ZN4User14WaitForRequestER14TRequestStatus
+euser 644 _ZN4User4FreeEPv
+euser 650 _ZN4User5PanicERK7TDesC16i
+euser 654 _ZN4User7AllocZLEi
+euser 840 _ZN5TRectC1ERK6TPointS2_
+euser 2190 _ZN5TTrap4TrapERi
+euser 2191 _ZN5TTrap6UnTrapEv
+euser 915 _ZN6RDebug6PrintfEPKcz
+ws32 69 _ZN10RWsSession5FlushEv
+ws32 70 _ZN10RWsSession7ConnectEv
+ws32 76 _ZN10RWsSessionC1Ev
+ws32 87 _ZN11RWindowBase12SetExtentErrERK6TPointRK5TSize
+ws32 107 _ZN11RWindowBase8ActivateEv
+ws32 156 _ZN12RWindowGroup9ConstructEm
+ws32 158 _ZN12RWindowGroupC1ER10RWsSession
+ws32 184 _ZN15CWsScreenDevice9ConstructEv
+ws32 185 _ZN15CWsScreenDeviceC1ER10RWsSession
+ws32 265 _ZN7RWindow11BeginRedrawERK5TRect
+ws32 269 _ZN7RWindow18SetBackgroundColorE4TRgb
+ws32 275 _ZN7RWindow9ConstructERK15RWindowTreeNodem
+ws32 276 _ZN7RWindow9EndRedrawEv
+ws32 278 _ZN7RWindowC1ER10RWsSession

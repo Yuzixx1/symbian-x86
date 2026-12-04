@@ -1,0 +1,2 @@
+/* QFinalState -- PORT SUBSTITUTE spelling alias. */
+#include <qstatemachine.h>

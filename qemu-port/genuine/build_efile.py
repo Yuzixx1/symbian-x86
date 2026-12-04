@@ -108,6 +108,31 @@ def main():
                         "-o", str(shim_req)]))
     core = [str(shim_req) if p.endswith("/sf_request.o") else p for p in core]
 
+    # Diagnostic instrumentation ([EFILEDIAG] RDebug::Print markers only, no
+    # error value is changed): patched copies of the genuine sf_nbs.cpp /
+    # sf_drv.cpp / sf_dir.cpp expose the real error behind a guest directory
+    # lookup failure.  Genuine TFindFile::FindByPath masks every error except
+    # NoMemory/PermissionDenied (cl_find.cpp), and TDrive::Entry additionally
+    # remaps the internal KErrHidden(1)/KErrPathHidden(2) sentinels to
+    # KErrNotFound/KErrPathNotFound (sf_drv.cpp), so the guest-visible -1/-12
+    # hides the raw CFatMountCB::EntryL leave code.  sf_dir.cpp also carries
+    # the same FsPluginManager lock no-op as sf_request.cpp: genuine sf_dir.o
+    # still calls ReadLockChain/UnlockChain in TFsDirOpen::DoRequestL, which
+    # deadlocks on this port (no plugin is ever mounted) -- observed as
+    # RFs::GetDir on a directory never returning.
+    # sf_svr.cpp carries the EDriveZ guard: this port has no drive thread or
+    # ROM volume for Z:, so genuine TFsDrive::DoRequestL stalls in
+    # FsThreadManager::LockDrive(EDriveZ) before it ever calls DriveInfo.
+    # The patched copy completes Z: with the genuine no-media TDriveInfo
+    # defaults and the genuine WriteL/KErrNone semantics; every other drive
+    # still runs the untouched genuine path.
+    for diag_name in ("sf_nbs", "sf_drv", "sf_dir", "sf_svr"):
+        patched = OBJ / f"{diag_name}_diag.o"
+        run(*(PATCH_FLAGS + ["-c", str(HERE / f"efile/patched/{diag_name}.cpp"),
+                            "-o", str(patched)]))
+        core = [str(patched) if p.endswith(f"/{diag_name}.o") else p
+                for p in core]
+
     if os.environ.get("EFILE_DEBUG_MAIN"):
         # Diagnostic only: instrumented copy of sf_main.cpp under genuine/efile/.
         patched = OBJ / "sf_main_debug.o"
@@ -170,7 +195,8 @@ def main():
     e32 = BUILD / "EFILE.E32"
     run(sys.executable, PORT / "genuine" / "pack_multi.py", elf, e32,
         "--iat-start", hex(IAT_START),
-        "--ordinals", ",".join(str(ords[s]) for s in needed))
+        "--ordinals", ",".join(str(ords[s]) for s in needed),
+        "--heap-min", "0x1000", "--heap-max", "0x800000")
     run(sys.executable, PORT / "tools" / "e32read.py", e32, "--quiet")
     print(f"RESULT: {e32} ({e32.stat().st_size} bytes, {len(needed)} EUSER imports, "
           f"IAT {IAT_START:#x}), e32read OK")

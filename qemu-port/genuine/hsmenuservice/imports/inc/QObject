@@ -1,0 +1,2 @@
+/* QObject -- PORT SUBSTITUTE spelling alias. */
+#include <qobject.h>

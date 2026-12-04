@@ -1,0 +1,2 @@
+/* HbActivityManager -- PORT SUBSTITUTE spelling alias. */
+#include <hbactivitymanager.h>

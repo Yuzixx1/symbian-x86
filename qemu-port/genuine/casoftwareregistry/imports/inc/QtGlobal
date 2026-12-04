@@ -1,0 +1,2 @@
+/* QtGlobal -- CamelCase Qt include spelling alias. */
+#include <qglobal.h>

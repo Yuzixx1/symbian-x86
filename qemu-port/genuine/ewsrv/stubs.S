@@ -20,14 +20,4 @@ _ZN6TEntryC1Ev:
 _ZTV6TParse:
     .long 0, 0, 0, 0, 0, 0
 
-/* Exec::HeapSwitch(RAllocator*) -- fast exec 2 (arg in ECX, number in EAX). */
-.section .text
-.globl _ZN4Exec10HeapSwitchEP10RAllocator
-.type _ZN4Exec10HeapSwitchEP10RAllocator, @function
-_ZN4Exec10HeapSwitchEP10RAllocator:
-    mov $2, %eax
-    mov 4(%esp), %ecx
-    int $0x20
-    ret
-.size _ZN4Exec10HeapSwitchEP10RAllocator, .-_ZN4Exec10HeapSwitchEP10RAllocator
 .section .note.GNU-stack,"",@progbits

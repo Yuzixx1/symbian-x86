@@ -1,0 +1,23 @@
+// bldvariant.hrh -- PORT SUBSTITUTE (genuine/avkon/imports/inc).  The
+// per-device feature-definition header the SDK generates from the feature
+// list is not in this workspace; the ids AvKon tests are declared with their
+// genuine names as an enum TFeatureId.  FeatureManager::FeatureSupported()
+// resolves to the zero-return stub, i.e. unsupported.
+#ifndef __AK_BLDVARIANT_SUBSTITUTE_H__
+#define __AK_BLDVARIANT_SUBSTITUTE_H__
+
+enum TFeatureId
+    {
+    KFeatureIdAvkonApac = 1000,
+    KFeatureIdChinese,
+    KFeatureIdCommonVoip,
+    KFeatureIdCsVideoTelephony,
+    KFeatureIdJapanese,
+    KFeatureIdJapanesePicto,
+    KFeatureIdJapanesePictographsGrouping,
+    KFeatureIdOnScreenDialer,
+    KFeatureIdSettingsProtection,
+    KFeatureIdUiTransitionEffects,
+    };
+
+#endif // __AK_BLDVARIANT_SUBSTITUTE_H__

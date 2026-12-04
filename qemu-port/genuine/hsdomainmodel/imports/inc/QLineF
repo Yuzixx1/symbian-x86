@@ -1,0 +1,2 @@
+/* QLineF -- PORT SUBSTITUTE spelling alias. */
+#include <qgeometry.h>

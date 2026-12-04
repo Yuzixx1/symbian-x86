@@ -1,0 +1,2 @@
+/* QEventLoop -- PORT SUBSTITUTE spelling alias. */
+#include <qeventloop.h>

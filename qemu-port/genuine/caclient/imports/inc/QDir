@@ -1,0 +1,2 @@
+/* QDir -- PORT SUBSTITUTE spelling alias. */
+#include <qdir.h>

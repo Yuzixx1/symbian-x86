@@ -1,0 +1,2 @@
+/* QEvent -- CamelCase Qt include spelling alias. */
+#include <qevent.h>

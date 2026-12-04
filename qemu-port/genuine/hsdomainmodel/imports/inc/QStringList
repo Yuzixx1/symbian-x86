@@ -1,0 +1,2 @@
+/* QStringList -- PORT SUBSTITUTE spelling alias. */
+#include <qstringlist.h>

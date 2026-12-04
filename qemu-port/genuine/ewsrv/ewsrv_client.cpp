@@ -8,11 +8,9 @@
 
 extern "C" int app_main(void);
 extern "C" void process_exit(int) __attribute__((noreturn));
-void EwsrvInstallHeap();
 
 extern "C" int app_main(void)
     {
-    EwsrvInstallHeap();
     RDebug::Printf("EWCLIENT: app_main started\r\n");
     RConsole console;
     TInt cr = console.Create();

@@ -1,0 +1,4 @@
+# build artifacts of build_sg.py (regenerated on every run)
+inc/
+obj/
+__pycache__/

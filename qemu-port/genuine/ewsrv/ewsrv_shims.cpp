@@ -11,45 +11,24 @@
 #include <f32file.h>
 #include <domainmanager.h>
 
-// -- Heap.  The port kernel does not install an RAllocator on user threads, so
-//    EUSER.DLL's User::Alloc dereferences a NULL thread allocator.  Install a
-//    minimal RAllocator-shaped bump allocator via Exec::HeapSwitch (fast exec
-//    2) before any genuine EUSER code runs.  Its vtable[0]=Alloc, [1]=Free.
-extern "C" void* ExecHeapSwitch(void*) __asm__("_ZN4Exec10HeapSwitchEP10RAllocator");
-
-static char   sHeap[512 * 1024];
-static unsigned sUsed = 0;
-
-static void* QAlloc(void*, int aSize)
-    {
-    unsigned n = ((unsigned)aSize + 7u) & ~7u;
-    if (!n || sUsed + n > sizeof(sHeap)) return 0;
-    void* p = &sHeap[sUsed];
-    sUsed += n;
-    return p;
-    }
-static void QFree(void*, void*) { }
-static void* QReAlloc(void*, void* aPtr, int aSize, int)
-    {
-    (void)aPtr;
-    return QAlloc(0, aSize);
-    }
-static int QInt0(void*) { return 0; }
-static int QInt1(void*, int) { return 0; }
-static void* sHeapVtable[10] = {
-    (void*)QAlloc, (void*)QFree, (void*)QReAlloc,
-    (void*)QInt0, (void*)QInt0, (void*)QInt0, (void*)QInt0,
-    (void*)QInt1, (void*)QInt1, (void*)QInt1,
-};
-struct TQAllocator { void* iVtable; } sQAllocator = { sHeapVtable };
-
-void EwsrvInstallHeap() { ExecHeapSwitch(&sQAllocator); }
-
-void* operator new(unsigned int aSize)  { return QAlloc(0, (int)aSize); }
-void operator delete(void* aPtr)        { QFree(0, aPtr); }
-void operator delete(void* aPtr, unsigned int) { QFree(0, aPtr); }
-void* operator new[](unsigned int aSize){ return QAlloc(0, (int)aSize); }
-void operator delete[](void* aPtr)      { QFree(0, aPtr); }
+// -- Heap.  EWSRV allocates from the genuine EUSER thread heap: the loader's
+//    entry veneer runs UserHeap::SetupThreadHeap (euseru.def:1360) at CPL3
+//    before app_main, and that creates the RHeap from the process's own
+//    iHeapSizeMin/iHeapSizeMax (4096/1048576 in this image's header) --
+//    the same first-thread heap step the genuine kernel's RunThread performs.
+//    There is deliberately no port allocator here: a private arena would be a
+//    second, non-genuine heap, and a bump arena (free is a no-op) cannot serve
+//    a server that runs indefinitely.  Everything below therefore forwards to
+//    the genuine User::Alloc/User::Free (euseru.def 646/644), which resolve to
+//    `RAllocator::AllocZ(Exec::Heap(), n)` on that heap.
+//
+//    Non-throwing, like the genuine C++ runtime's operator new: a NULL return
+//    on exhaustion, never a Leave from inside an allocation.
+void* operator new(unsigned int aSize)  { return User::Alloc((TInt)aSize); }
+void operator delete(void* aPtr)        { User::Free(aPtr); }
+void operator delete(void* aPtr, unsigned int) { User::Free(aPtr); }
+void* operator new[](unsigned int aSize){ return User::Alloc((TInt)aSize); }
+void operator delete[](void* aPtr)      { User::Free(aPtr); }
 
 // -- HAL: we have no HAL.DLL.  HAL::Get/HAL::Set now live in edisp_glue.cpp:
 //    the display attributes (EDisplay*) are answered from the QEMU VBE LFB

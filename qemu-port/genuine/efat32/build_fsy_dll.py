@@ -48,6 +48,7 @@ EXPORT_STUB = "efat32_export_stub"
 sys.path.insert(0, str(TOOLS))
 sys.path.insert(0, str(GEN))
 import genuine_build as gb          # noqa: E402  (patch_exports, elf_symbols)
+import f32_efsrv_build as f32build  # noqa: E402  (genuine compile flags/includes)
 from pack_multi import pack as pack_multi  # noqa: E402
 
 CFLAGS = ["-m32", "-Os", "-ffreestanding", "-fno-exceptions", "-fno-rtti",
@@ -95,6 +96,25 @@ def undefined(elf):
 def compile_one(src, dst, cc="gcc"):
     dst.parent.mkdir(parents=True, exist_ok=True)
     run(cc, *CFLAGS, "-c", str(src), "-o", str(dst), check=True)
+
+
+def patch_fat_table32(objdir):
+    """Source-view swap for the EFAT32 FAT table (same pattern as
+    build_efile.py's genuine/efile/patched/ substitution).
+
+    Compiles genuine/efat32/patched/fat_table32.cpp -- the genuine
+    kernelhwsrv sfat32 source plus [FATDIAG] RDebug::Printf diagnostics in
+    CAtaFatTable::MountL (control flow and return values unchanged) -- with
+    the exact f32_efsrv_build flag/define/include set its sibling objects
+    were built with, and drops it over the archived fat_table32.o so the
+    link below picks up the instrumented translation unit.
+    """
+    patched = HERE / "patched" / "fat_table32.cpp"
+    if not patched.exists():
+        return
+    dst = objdir / "fat_table32.o"
+    f32build.compile_one(patched, dst)
+    print(f"[FATDIAG] patched fat_table32.o -> {dst}", flush=True)
 
 
 def text_size(elf):
@@ -225,6 +245,7 @@ def build(name, objdir, exports, export_source):
 
 def main():
     build("EFSRV", OBJ / "EFSRV", parse_ord_def(EFSRV_DEF), EFSRV_DEF)
+    patch_fat_table32(OBJ / "F32")
     build("EFAT32", OBJ / "F32", [(1, "CreateFileSystem")],
           FS / "sfat32/sl_main.cpp:CreateFileSystem")
 

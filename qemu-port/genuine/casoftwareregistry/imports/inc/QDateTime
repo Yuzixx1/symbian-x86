@@ -1,0 +1,2 @@
+/* QDateTime -- CamelCase Qt include spelling alias. */
+#include <qdatetime.h>

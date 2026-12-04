@@ -1,0 +1,2 @@
+/* QCoreApplication -- CamelCase Qt include spelling alias. */
+#include <qcoreapplication.h>

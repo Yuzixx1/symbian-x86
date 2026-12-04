@@ -1,0 +1,2 @@
+/* QFlags -- CamelCase Qt include spelling alias. */
+#include <qflags.h>

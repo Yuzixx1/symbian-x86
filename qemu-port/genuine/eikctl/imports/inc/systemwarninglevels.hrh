@@ -1,0 +1,11 @@
+// systemwarninglevels.hrh -- PORT SUBSTITUTE (genuine/eikctl/imports/inc).
+// Out-of-memory warning levels (system-resource monitoring) are not shipped in
+// this workspace; EIKCOCTL sources include the header for these constants.
+#ifndef __AK_EIKCTL_SYSTEMWARNINGLEVELS_HRH__
+#define __AK_EIKCTL_SYSTEMWARNINGLEVELS_HRH__
+
+const TInt KRAMGOODTHRESHOLD = 4096;      // KB of free RAM considered healthy
+const TInt KRAMLowThreshold = 1024;
+const TInt KRAMCriticalThreshold = 256;
+
+#endif // __AK_EIKCTL_SYSTEMWARNINGLEVELS_HRH__

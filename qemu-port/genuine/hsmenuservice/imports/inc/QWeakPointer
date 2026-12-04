@@ -1,0 +1,2 @@
+/* QWeakPointer -- CamelCase Qt include spelling alias. */
+#include <qsharedpointer.h>

@@ -1,0 +1,2 @@
+/* QPainter -- PORT SUBSTITUTE spelling alias. */
+#include <qpainter.h>

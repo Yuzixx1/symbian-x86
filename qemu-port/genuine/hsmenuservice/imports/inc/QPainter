@@ -1,0 +1,2 @@
+/* QPainter -- CamelCase Qt include spelling alias. */
+#include <qpainter.h>

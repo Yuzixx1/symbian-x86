@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""pack_multi.py -- PE2 E32 packer with N EUSER.DLL imports (for genuine EWSRV).
+"""pack_multi.py -- PE2 E32 packer with N imports from N provider DLLs.
 
-Like tools/elf2e32.py but supports *many* PE2 IAT slots instead of one.
-The ELF must be linked (ld -m elf_i386 --emit-relocs -T user/link.ld) with an
-absolute symbol at codeBase+iat_start+4*k for each imported function.  Pass the
-1-based EUSER ordinal for slot k with --ordinals (comma separated), or an
-ordinal file with --ordinals-file.  Slot k's 1-based ordinal is written into the
-IAT; the kernel loader overwrites it with the genuine export address.
+Like tools/elf2e32.py but supports *many* PE2 IAT slots instead of one.  The ELF
+must be linked (ld -m elf_i386 --emit-relocs -T user/link.ld) with an absolute
+symbol at codeBase+iat_start+4*k for each imported function.  Pass the 1-based
+ordinal for slot k with --ordinals (comma separated), an ordinal file with
+--ordinals-file, or --imports to group the slots by provider DLL
+("euser:211,1547;gdi:12") -- slots keep the order given, and the kernel loader
+binds each slot from the resident DLL its import block names.  Slot k's 1-based
+ordinal is written into the IAT; the kernel loader overwrites it with that
+provider's genuine export address.
 
 The image UID3 defaults to the genuine EFILE UID (0x100000bf) for compatibility
 with existing callers.  Pass --uid3 (CLI) or the uid3= argument (direct import)
@@ -21,14 +24,25 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 from mke32 import build_args_e32, crc32_symbian, KImageCrcInitialiser  # noqa: E402
+from elf2e32 import (  # noqa: E402
+    build_import_section, parse_imports, K_MAX_IMPORT_DLLS, K_MAX_IMPORT_SLOTS)
 
 K_IMAGE_HDR_FMT_V = 0x02000000
 K_IMAGE_IMP_FMT_PE2 = 0x20000000
-EUSER_PE2_DLL = b'euser{000a0000}[100039e5].dll\0'
 CODE_BASE = 0x400000
 
 
-def pack(blob: bytes, ordinals, iat_start: int, uid3: int = 0x100000bf):
+def pack(blob: bytes, blocks, iat_start: int, uid3: int = 0x100000bf,
+         heap_min: int = 4096, heap_max: int = 1048576, stack: int = 8192,
+         secure_id: int = 0):
+    # Callers that predate provider grouping pass a plain ordinal list; treat
+    # that as a single EUSER provider so their images stay byte-identical.
+    if blocks and not isinstance(blocks[0], (tuple, list)):
+        blocks = [('euser', [int(o) for o in blocks])]
+    ordinals = [ordinal for _, ords in blocks for ordinal in ords]
+    if not blocks or len(blocks) > K_MAX_IMPORT_DLLS or \
+            len(ordinals) > K_MAX_IMPORT_SLOTS:
+        raise ValueError('import block/slot count out of range')
     if blob[:7] != b'\x7fELF\x01\x01\x01':
         raise ValueError('expected little-endian ELF32')
     hdr = struct.unpack_from('<HHIIIIIHHHHHH', blob, 16)
@@ -118,7 +132,10 @@ def pack(blob: bytes, ordinals, iat_start: int, uid3: int = 0x100000bf):
 
     # build_args_e32() stamps uid1/uid2/uid3, recomputes the UID checksum at +12
     # and the header CRC at +20 from uid3, so no separate CRC patch is needed.
-    header = bytearray(build_args_e32(0x1000008c, uid3, 0)[:156])
+    # Its third argument lands at header offset 128 (iSecureId), which the port
+    # loader reads as the process SID (variant/e32load.cpp); default 0 keeps
+    # existing callers' images byte-identical.
+    header = bytearray(build_args_e32(0x1000008c, uid3, secure_id)[:156])
     code = bytearray(contents(text))
     code.extend(b'\x00' * (iat_end - len(code)))
     for k, ordinal in enumerate(ordinals):
@@ -131,18 +148,14 @@ def pack(blob: bytes, ordinals, iat_start: int, uid3: int = 0x100000bf):
     cr_off = data_off + len(initialized)
     dr_off = cr_off + len(cr)
     imp_off = dr_off + len(dr)
-    isize = 8 + ((len(EUSER_PE2_DLL) + 3) & ~3)
-    # Section layout (offsets from impOff): [0:4]=isize, [4:8]=nameOff=12,
-    # [8:12]=ordinal count n, [12:]=DLL name.  The count MUST be packed as a
-    # third header word -- writing it at imp+8 over a name that starts at
-    # imp+8 clobbers the first 4 name bytes ("euse" -> binary), which only
-    # passed validation because just the ".dll\0" suffix is checked.
-    imp = bytearray(struct.pack('<III', isize, 12, n) + EUSER_PE2_DLL)  # nameOff=12
-    imp += b'\x00' * (isize + 4 - len(imp))   # 4-byte size field + isize payload
+    # Import section: one 8-byte block {name offset, count} per provider, then
+    # the provider names.  tools/elf2e32.py owns the layout so the two packers
+    # cannot drift; e32read.py and e32load.cpp read the same convention.
+    imp = build_import_section(blocks)
     struct.pack_into('<6i', header, 48, code_size, len(initialized),
-                     4096, 1048576, 8192, bss_size)
+                     heap_min, heap_max, stack, bss_size)
     struct.pack_into('<I', header, 72, entry - CODE_BASE)
-    struct.pack_into('<I', header, 84, 1)                 # one DLL dep: EUSER
+    struct.pack_into('<I', header, 84, len(blocks))       # DLL dependencies
     struct.pack_into('<I', header, 88, 0)                 # no exports
     struct.pack_into('<I', header, 92, 0)
     struct.pack_into('<I', header, 96, iat_start)         # textSize
@@ -161,23 +174,47 @@ def main():
     ap.add_argument('output')
     ap.add_argument('--ordinals', help='comma-separated 1-based EUSER ordinals')
     ap.add_argument('--ordinals-file', help='file with one ordinal per line')
+    ap.add_argument('--imports', metavar='KEY:ORD[,ORD...][;...]',
+                    help='slots grouped by provider DLL in IAT order, e.g. '
+                         '"euser:211,1547;gdi:12"; each slot is bound from its own '
+                         'resident DLL.  Exclusive with --ordinals/--ordinals-file')
     ap.add_argument('--iat-start', type=lambda s: int(s, 0), required=True,
                     help='IAT start offset inside .text (4-aligned, >= code length)')
     ap.add_argument('--uid3', type=lambda s: int(s, 0), default=0x100000bf,
                     help='image UID3 (default 0x100000bf, the genuine EFILE UID; '
                          'ESTART=0x10272C04, ESHELL=0x101F7AE7). UID checksum and '
                          'header CRC are recomputed automatically')
+    ap.add_argument('--heap-min', type=lambda s: int(s, 0), default=4096,
+                    help='EPOCHEAPSIZE min in bytes (default 4096)')
+    ap.add_argument('--heap-max', type=lambda s: int(s, 0), default=1048576,
+                    help='EPOCHEAPSIZE max in bytes (default 1048576)')
+    ap.add_argument('--stack-size', type=lambda s: int(s, 0), default=8192,
+                    help='stack size in bytes (default 8192)')
     a = ap.parse_args()
-    if a.ordinals_file:
-        ords = [int(x.strip()) for x in Path(a.ordinals_file).read_text().split()
-                if x.strip() and not x.startswith('#')]
+    if a.imports:
+        if a.ordinals or a.ordinals_file:
+            ap.error('--imports is exclusive with --ordinals/--ordinals-file')
+        try:
+            blocks = parse_imports(a.imports)
+        except ValueError as error:
+            ap.error(str(error))
     else:
-        ords = [int(x) for x in a.ordinals.split(',')]
-    if not ords:
-        ap.error('no ordinals given')
-    out = pack(Path(a.input).read_bytes(), ords, a.iat_start, a.uid3)
+        if a.ordinals_file:
+            ords = [int(x.strip()) for x in Path(a.ordinals_file).read_text().split()
+                    if x.strip() and not x.startswith('#')]
+        elif a.ordinals:
+            ords = [int(x) for x in a.ordinals.split(',')]
+        else:
+            ap.error('no ordinals given')
+        if not ords:
+            ap.error('no ordinals given')
+        blocks = [('euser', ords)]
+    out = pack(Path(a.input).read_bytes(), blocks, a.iat_start, a.uid3,
+               heap_min=a.heap_min, heap_max=a.heap_max, stack=a.stack_size)
     Path(a.output).write_bytes(out)
-    print(f'wrote {a.output} ({len(out)} bytes, {len(ords)} imports, '
+    ords = [o for _, o in blocks for o in o]
+    print(f'wrote {a.output} ({len(out)} bytes, {len(ords)} imports from '
+          f'{len(blocks)} provider(s), '
           f'IAT {a.iat_start:#x}..{a.iat_start + 4*len(ords):#x})')
 
 

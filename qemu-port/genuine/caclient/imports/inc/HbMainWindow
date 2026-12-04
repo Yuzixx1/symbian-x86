@@ -1,0 +1,2 @@
+/* HbMainWindow -- PORT SUBSTITUTE spelling alias. */
+#include <hbmainwindow.h>

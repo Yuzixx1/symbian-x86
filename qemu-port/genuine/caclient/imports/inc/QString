@@ -1,0 +1,2 @@
+/* QString -- PORT SUBSTITUTE spelling alias. */
+#include <qstring.h>

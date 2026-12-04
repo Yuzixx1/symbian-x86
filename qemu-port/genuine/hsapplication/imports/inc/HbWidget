@@ -1,0 +1,2 @@
+/* HbWidget -- PORT SUBSTITUTE spelling alias. */
+#include <hbwidget.h>

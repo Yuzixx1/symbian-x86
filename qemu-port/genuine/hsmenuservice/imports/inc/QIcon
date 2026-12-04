@@ -1,0 +1,2 @@
+/* QIcon -- CamelCase Qt include spelling alias. */
+#include <qicon.h>

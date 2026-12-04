@@ -1,0 +1,2 @@
+/* QPointF -- CamelCase Qt include spelling alias. */
+#include <qgeometry.h>

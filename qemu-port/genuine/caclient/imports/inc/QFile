@@ -1,0 +1,2 @@
+/* QFile -- PORT SUBSTITUTE spelling alias. */
+#include <qfile.h>

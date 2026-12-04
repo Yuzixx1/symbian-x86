@@ -1,0 +1,18 @@
+/* exception -- PORT SUBSTITUTE: the genuine caobjectadapter.cpp includes
+ * <exception> but names nothing from it; this workspace has no 32-bit host
+ * C++ runtime headers, so this freestanding stand-in shadows the host one. */
+#ifndef __CACLIENT_SHIM_EXCEPTION_H__
+#define __CACLIENT_SHIM_EXCEPTION_H__
+
+// Only std::bad_alloc is named (caservice.cpp catches it); no throw site
+// exists in this build -- the substitute operator new never throws.
+namespace std
+    {
+    class bad_alloc
+        {
+        public:
+        bad_alloc() {}
+        };
+    }
+
+#endif

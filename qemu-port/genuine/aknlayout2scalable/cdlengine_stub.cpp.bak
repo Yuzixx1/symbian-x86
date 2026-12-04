@@ -1,0 +1,29 @@
+/* cdlengine_stub.cpp -- OWNED build-input stub for the genuine
+ * AknLayout2Scalable.DLL build (genuine/aknlayout2scalable/).
+ *
+ * AknLayout2Scalable.mmp links CdlEngine.LIB, but this port has no
+ * CDLENGINE.DLL provider image yet.  The genuine
+ * src/AknLayout2Scalable.cpp uses exactly two CdlEngine entry points:
+ *   - CdlEngine::LastApiId()   (iDataLookup[LastApiId()] in DataPtr())
+ *   - CdlEngine::GetFunction() (the CDL function-dispatch lookup)
+ * LastApiId() returning 0 is faithful to a fresh (uncustomised) CDL
+ * engine instance: it selects the first instance slot, which is what a
+ * just-loaded, never-customised engine reports.  GetFunction() returns
+ * no function until a customisation is registered.
+ *
+ * The class declaration comes from the genuine upstream header
+ * uiresources_plat/cdl_api/inc/CdlEngine.h (read-only); this TU only
+ * supplies the missing definitions, exactly like the local-stub pattern
+ * of genuine/aknlayout2/build_aknlayout2.py.
+ */
+#include <CdlEngine.h>
+
+EXPORT_C TInt CdlEngine::LastApiId()
+    {
+    return 0;
+    }
+
+EXPORT_C TCdlEngineFunc* CdlEngine::GetFunction(TUid /*aCdlUid*/, TInt /*aApiId*/)
+    {
+    return 0;
+    }

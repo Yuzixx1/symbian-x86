@@ -1,0 +1,17 @@
+/* XQConversions -- PORT SUBSTITUTE for the XQService conversion helpers.
+ * XQService is genuinely absent from this workspace (no sources, no
+ * headers, no eabi .def).  Conversions return default-constructed (empty)
+ * values: fail-closed, no behaviour invented. */
+#ifndef __CACLIENT_SHIM_XQCONVERSIONS_H__
+#define __CACLIENT_SHIM_XQCONVERSIONS_H__
+#include <e32std.h>
+#include <qstring.h>
+
+class XQConversions
+    {
+public:
+    static QString s60DescToQString(const TDesC& aDesc);
+    static HBufC* qStringToS60Desc(const QString& aString);
+    };
+
+#endif // __CACLIENT_SHIM_XQCONVERSIONS_H__

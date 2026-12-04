@@ -1,0 +1,52 @@
+// s32stor.h -- PORT GLUE, not upstream source.
+//
+// The buffer-backed stream classes (ESTOR).  The stream base classes are the
+// graphics chunk's substitute (genuine/gdi/imports/inc/s32strm.h); RBufReadStream
+// / RBufWriteStream are the pieces UIKON additionally needs for
+// CEikDebugPreferences and the colour-list serialisation, so they are declared
+// here.  Bodies are link stubs.
+#ifndef __S32STOR_H_STUB__
+#define __S32STOR_H_STUB__
+
+#include <s32strm.h>
+#include <s32std.h>
+
+class CBufBase;
+
+class RBufReadStream : public RReadStream
+	{
+public:
+	IMPORT_C RBufReadStream();
+	IMPORT_C RBufReadStream(const CBufBase& aBuf);
+	IMPORT_C void OpenL(const CBufBase& aBuf);
+	IMPORT_C void Close();
+	};
+
+class RBufWriteStream : public RWriteStream
+	{
+public:
+	IMPORT_C RBufWriteStream();
+	IMPORT_C RBufWriteStream(CBufBase& aBuf);
+	IMPORT_C void OpenL(CBufBase& aBuf);
+	IMPORT_C void Close();
+	IMPORT_C void CommitL();
+	};
+
+class RBuf8ReadStream : public RReadStream
+	{
+public:
+	IMPORT_C RBuf8ReadStream();
+	IMPORT_C RBuf8ReadStream(const CBufBase& aBuf);
+	IMPORT_C void Close();
+	};
+
+class RBuf8WriteStream : public RWriteStream
+	{
+public:
+	IMPORT_C RBuf8WriteStream();
+	IMPORT_C RBuf8WriteStream(CBufBase& aBuf);
+	IMPORT_C void Close();
+	IMPORT_C void CommitL();
+	};
+
+#endif // __S32STOR_H_STUB__

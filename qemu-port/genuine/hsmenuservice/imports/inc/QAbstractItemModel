@@ -1,0 +1,2 @@
+/* QAbstractItemModel -- CamelCase Qt include spelling alias. */
+#include <qabstractitemmodel.h>

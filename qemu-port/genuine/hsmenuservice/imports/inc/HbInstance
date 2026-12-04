@@ -1,0 +1,2 @@
+/* HbInstance -- CamelCase Qt include spelling alias. */
+#include <hbinstance.h>

@@ -1,0 +1,14 @@
+/* XQKeyCapture -- PORT SUBSTITUTE for the XQService key-capture client
+ * (NOT in this workspace; no eabi .def anywhere -- verified by find). */
+#ifndef __QT_SHIM_XQKEYCAPTURE_H__
+#define __QT_SHIM_XQKEYCAPTURE_H__
+#include <qglobal.h>
+#include <qnamespace.h>
+class XQKeyCapture
+    {
+public:
+    XQKeyCapture() {}
+    void captureKey(int) {}
+    void cancelCaptureKey(int) {}
+    };
+#endif

@@ -1,0 +1,24 @@
+// bldvariant.hrh -- PORT SUBSTITUTE (genuine/fontprovider/imports/inc).  The
+// per-device feature-definition header the SDK generates from the feature
+// list is not in this workspace; the ids FontProvider.cpp tests are declared
+// with their genuine names as an enum TFeatureId, the same substitute role
+// genuine/avkon/imports/inc/bldvariant.hrh plays for AvKon (force-included
+// into every FontProvider translation unit because <featmgr.h> names these
+// ids without defining them).  FeatureManager::FeatureSupported() binds to
+// the genuine FEATMGR.DLL, whose server-less fail-closed path answers
+// EFalse; the enum supplies only the names.
+#ifndef __FP_BLDVARIANT_SUBSTITUTE_H__
+#define __FP_BLDVARIANT_SUBSTITUTE_H__
+
+enum TFeatureId
+    {
+    KFeatureIdFfLinkedFontsChinese = 2000,
+    KFeatureIdChinese,
+    KFeatureIdChineseFontsHires,
+    KFeatureIdChinesePrcFonts,
+    KFeatureIdChineseTaiwanHkFonts,
+    KFeatureIdJapanese,
+    KFeatureIdKorean,
+    };
+
+#endif // __FP_BLDVARIANT_SUBSTITUTE_H__

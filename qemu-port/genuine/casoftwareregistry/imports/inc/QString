@@ -1,0 +1,2 @@
+/* QString -- CamelCase Qt include spelling alias. */
+#include <qstring.h>

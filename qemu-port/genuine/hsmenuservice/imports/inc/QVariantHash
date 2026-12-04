@@ -1,0 +1,2 @@
+/* QVariantHash -- PORT SUBSTITUTE spelling alias. */
+#include <qvariant.h>

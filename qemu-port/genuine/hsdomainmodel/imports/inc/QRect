@@ -1,0 +1,2 @@
+/* QRect -- PORT SUBSTITUTE spelling alias. */
+#include <qgeometry.h>

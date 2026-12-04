@@ -1,0 +1,2 @@
+/* QScopedPointer -- PORT SUBSTITUTE spelling alias. */
+#include <qscopedpointer.h>

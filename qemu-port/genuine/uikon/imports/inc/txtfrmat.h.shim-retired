@@ -1,0 +1,78 @@
+// txtfrmat.h -- PORT GLUE, not upstream source.
+//
+// Character format (ETEXT).  Declarations only; bodies are link stubs.
+#ifndef __TXTFRMAT_H_STUB__
+#define __TXTFRMAT_H_STUB__
+
+#include <e32std.h>
+
+/** Character format attributes (subset of ETEXT's TCharFormat). */
+class TCharFormat
+	{
+public:
+	enum TFontPrintPosition
+		{
+		EFontPrintPosNormal = 0,
+		EFontPrintPosSubscript,
+		EFontPrintPosSuperscript,
+		};
+
+	TCharFormat();
+	TCharFormat(const TDesC& aFontName, TInt aFontSize);
+	void Reset();
+
+public:
+	TBuf<32> iFontName;
+	TInt iFontSizeInPoints;
+	TFontPrintPosition iFontPrintPosition;
+	TInt iStrokeStrikethrough;
+	TInt iStrokeUnderline;
+	};
+
+/** Paragraph-format attributes (global in the reference SDK: EAttLineSpacing). */
+enum TParaFormatAttribute
+	{
+	EAttLineSpacing = 0x0001,
+	EAttAlignment = 0x0002,
+	EAttLeftMargin = 0x0004,
+	};
+
+/** Character-format attributes (global in the reference SDK, like the
+    paragraph ones: the genuine sources spell EAttFontName unqualified). */
+enum TCharFormatAttribute
+	{
+	EAttFontName = 0x0001,
+	EAttFontSize = 0x0002,
+	EAttFontPrintPos = 0x0004,
+	EAttStrokeColor = 0x0008,
+	EAttFontTypeface = 0x0010,
+	EAttFontHeight = 0x0020,
+	};
+
+/** Character-format attribute mask (ETEXT). */
+class TCharFormatMask
+	{
+public:
+
+	TCharFormatMask();
+	void SetAttrib(TCharFormatAttribute aAttrib);
+	void ClearAttrib(TCharFormatAttribute aAttrib);
+	TBool AttribIsSet(TCharFormatAttribute aAttrib) const;
+	void Clear();
+
+private:
+	TUint32 iMask;
+	};
+
+/** Extended character format (same subset). */
+class TCharFormatX
+	{
+public:
+	TCharFormatX();
+	void Reset();
+
+public:
+	TCharFormat iCharFormat;
+	};
+
+#endif // __TXTFRMAT_H_STUB__

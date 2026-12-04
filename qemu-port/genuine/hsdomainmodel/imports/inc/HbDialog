@@ -1,0 +1,2 @@
+/* HbDialog -- PORT SUBSTITUTE spelling alias. */
+#include <hbdialog.h>

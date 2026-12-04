@@ -1,0 +1,27 @@
+// startup.hrh -- SUBSTITUTE for the SDK System State header of the same name.
+//
+// CAVEAT: the tree does carry a startup.hrh, but it is the Startup
+// *application's* one (upstream-symbian/oss.FCL.sf.mw.appsupport/startupservices/
+// Startup/inc/startup.hrh) and has none of the System State identifiers the
+// plug-in framework includes it for.  This file is therefore the SDK header's
+// role, not a renamed copy of that one, and the ECOM build does not put the
+// Startup application's include directory on its search path.
+//
+// TStartupStateIdentifier is ordered by evidence in the sources that use it:
+// ServerStartupManager.cpp:99-113 compares the states as an ordered scale
+// (>= NonCritical first, then >= CriticalDynamic, then >= CriticalStatic, else
+// Undefined) and :189 tests state <= Undefined, which fixes
+// Undefined < CriticalStatic < CriticalDynamic < NonCritical.
+#ifndef __STARTUP_HRH_STUB__
+#define __STARTUP_HRH_STUB__
+
+/** The startup states the SSD/SSA machinery reports, in ascending order. */
+enum TStartupStateIdentifier
+	{
+	EStartupStateUndefined = 0,
+	EStartupStateCriticalStatic,
+	EStartupStateCriticalDynamic,
+	EStartupStateNonCritical,
+	};
+
+#endif

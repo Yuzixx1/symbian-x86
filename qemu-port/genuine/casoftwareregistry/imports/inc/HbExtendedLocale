@@ -1,0 +1,2 @@
+/* HbExtendedLocale -- CamelCase Hb include spelling alias. */
+#include <hbextendedlocale.h>

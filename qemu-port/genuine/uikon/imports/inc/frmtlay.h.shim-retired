@@ -1,0 +1,131 @@
+// frmtlay.h -- PORT GLUE, not upstream source.
+//
+// Text formatting layers (ETEXT).  The tree has no etext sources or headers,
+// but genuine CONE/UIKON code stores and creates paragraph/character format
+// layers (CEikonEnv::SystemParaFormatLayerL and friends), and the genuine GUL
+// and UILAF headers in the tree name CParaFormat::TAlignment.  Declarations
+// only; bodies are link stubs, so a format layer carries no real formatting
+// until ETEXT is ported.
+#ifndef __FRMTLAY_H_STUB__
+#define __FRMTLAY_H_STUB__
+
+#include <e32std.h>
+#include <e32base.h>
+#include <txtfrmat.h>
+#include <mparser.h>
+
+class CCharFormatLayer;
+class MFormCustomDraw;
+class MFormCustomWrap;
+
+/** Paragraph format (subset of ETEXT's CParaFormat). */
+class CParaFormat : public CBase
+	{
+public:
+	// Bit flags: the reference SDK uses a mask, not consecutive ordinals.
+	enum TAlignment
+		{
+		ELeft = 0x01,
+		ERight = 0x02,
+		ECentre = 0x04,
+		EJustify = 0x08,
+		ELeftNormal = 0x10,
+		ERightNormal = 0x20,
+		};
+	enum TLineSpacingControl
+		{
+		ELineSpacingAutomatic = 0,
+		ELineSpacingAtLeast,
+		ELineSpacingExactly,
+		};
+
+	IMPORT_C static CParaFormat* NewL();
+	IMPORT_C static CParaFormat* NewLC();
+	~CParaFormat();
+
+	IMPORT_C void Reset();
+
+public:
+	// Members the genuine sources touch directly.
+	TInt iLineSpacingInTwips;
+
+private:
+	// The rest of the real paragraph state is replaced by opaque storage; no
+	// genuine code reads it through this port.
+	TInt iReserved[16];
+	};
+
+/** Attribute mask for CParaFormat (subset: EAttLineSpacing). */
+class TParaFormatMask
+	{
+public:
+	// The attribute enumerators are global (see TParaFormatAttribute in
+	// txtfrmat.h), matching how the genuine sources spell EAttLineSpacing.
+	TParaFormatMask();
+	void SetAttrib(TParaFormatAttribute aAttrib);
+	void ClearAttrib(TParaFormatAttribute aAttrib);
+	TBool AttribIsSet(TParaFormatAttribute aAttrib) const;
+	void Clear();
+
+private:
+	TUint32 iMask;
+	};
+
+/** Character format layer (ETEXT). */
+class CCharFormatLayer : public CBase
+	{
+public:
+	IMPORT_C static CCharFormatLayer* NewL();
+	IMPORT_C static CCharFormatLayer* NewL(const TCharFormat& aFormat,
+	                                       const TCharFormatMask& aMask);
+	IMPORT_C static CCharFormatLayer* NewL(const CCharFormatLayer& aLayer);
+	~CCharFormatLayer();
+	IMPORT_C void SetL(const TDesC8& aFormat, TUint32 aMask);
+	IMPORT_C const TDesC8& Sense() const;
+	IMPORT_C TUint32 SenseMask() const;
+
+private:
+	TBuf8<32> iFormat;
+	TUint32 iMask;
+	};
+
+/** Paragraph format layer (ETEXT). */
+class CParaFormatLayer : public CBase
+	{
+public:
+	IMPORT_C static CParaFormatLayer* NewL();
+	IMPORT_C static CParaFormatLayer* NewL(const CParaFormat* aFormat,
+	                                       const TParaFormatMask& aMask);
+	IMPORT_C static CParaFormatLayer* NewL(const CParaFormatLayer& aLayer);
+	~CParaFormatLayer();
+	IMPORT_C void SetL(const CParaFormat* aFormat, const TParaFormatMask& aMask);
+	IMPORT_C const CParaFormat* Sense() const;
+	IMPORT_C const TParaFormatMask& SenseMask() const;
+
+private:
+	CParaFormat* iFormat;
+	TParaFormatMask iMask;
+	};
+
+/** Custom drawing hook an Edwin's LAF implementation supplies (ETEXT). */
+class MFormCustomDraw
+	{
+public:
+	virtual void DrawBackground(const TParam& aParam, const TRect& aRect) const = 0;
+	virtual void DrawLine(const TParam& aParam, const TRect& aRect) const = 0;
+	virtual TInt ExtendFormat(TCharFormat& aFormat, const TDesC& aLine,
+	                          TInt aLineStart, TInt aLineEnd) const = 0;
+	};
+
+/** Custom line-breaking hook an Edwin's LAF implementation supplies (ETEXT). */
+class MFormCustomWrap
+	{
+public:
+	virtual TUint LineBreakClass(TUint aChar, TUint& aRangeStart,
+	                             TUint& aRangeEnd) const = 0;
+	virtual TBool LineBreakPossible(TUint aPrevChar, TUint aNextChar,
+	                                TBool aBeforePicture, TBool aHaveSpaces) const = 0;
+	virtual void SetLineBreakText(const TDesC& aText, TInt aStart, TInt aEnd) = 0;
+	};
+
+#endif // __FRMTLAY_H_STUB__

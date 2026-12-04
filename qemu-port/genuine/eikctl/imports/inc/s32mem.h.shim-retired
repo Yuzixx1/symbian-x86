@@ -1,0 +1,22 @@
+// s32mem.h -- PORT SUBSTITUTE (genuine/eikctl/imports/inc), not upstream source.
+//
+// The gdi chunk's s32mem.h forwards to its s32std.h substitute, which omits
+// CBufStore.  CEikRichTextEditor (EIKRTED.CPP) creates a CBufStore as a
+// CStreamStore to hold its character/paragraph streams; declare that one type
+// here (link stubs supply the bodies) so the genuine source compiles against
+// the same store interface the rest of the port uses.
+#ifndef __AK_EIKCTL_S32MEM_H_SUBSTITUTE__
+#define __AK_EIKCTL_S32MEM_H_SUBSTITUTE__
+
+#include <s32std.h>
+
+class CBufStore : public CStreamStore
+	{
+public:
+	IMPORT_C static CBufStore* NewL(TInt anExpandSize);
+	IMPORT_C static CBufStore* NewLC(TInt anExpandSize);
+	IMPORT_C CBufStore(TInt anExpandSize);
+	IMPORT_C ~CBufStore();
+	};
+
+#endif // __AK_EIKCTL_S32MEM_H_SUBSTITUTE__

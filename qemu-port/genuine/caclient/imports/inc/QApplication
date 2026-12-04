@@ -1,0 +1,2 @@
+/* QApplication -- PORT SUBSTITUTE spelling alias. */
+#include <qapplication.h>

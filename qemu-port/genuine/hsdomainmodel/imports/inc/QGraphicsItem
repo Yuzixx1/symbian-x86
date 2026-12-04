@@ -1,0 +1,2 @@
+/* QGraphicsItem -- PORT SUBSTITUTE spelling alias. */
+#include <qgraphics.h>

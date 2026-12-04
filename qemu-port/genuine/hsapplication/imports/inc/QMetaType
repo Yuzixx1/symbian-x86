@@ -1,0 +1,2 @@
+/* QMetaType -- PORT SUBSTITUTE spelling alias. */
+#include <qmetatype.h>

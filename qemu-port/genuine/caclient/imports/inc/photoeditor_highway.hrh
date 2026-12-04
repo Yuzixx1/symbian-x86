@@ -1,0 +1,7 @@
+/* photoeditor_highway.hrh -- GENERATED fail-closed substitute (genuinely absent from this workspace). */
+#ifndef __HS_STUB_PHOTOEDITOR_HIGHWAY_HRH__
+#define __HS_STUB_PHOTOEDITOR_HIGHWAY_HRH__
+#include <stub_any.h>
+#define EPhotoEditorHighway 0
+
+#endif // __HS_STUB_PHOTOEDITOR_HIGHWAY_HRH__

@@ -1,0 +1,10 @@
+// bldvariant.hrh -- PORT SUBSTITUTE (genuine/eikctl/imports/inc).
+// Build-variant switches from the reference SDK; absent from this workspace.
+// EIKCOLIB.CPP includes it under RD_SCALABLE_UI_V2 and only needs it to exist
+// (the feature macros it guards are supplied by this layer defines).
+#ifndef __AK_EIKCTL_BLDVARIANT_HRH__
+#define __AK_EIKCTL_BLDVARIANT_HRH__
+
+#define SYMBIAN_BUILD_UICON 1
+
+#endif // __AK_EIKCTL_BLDVARIANT_HRH__

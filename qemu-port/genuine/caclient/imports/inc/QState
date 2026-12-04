@@ -1,0 +1,2 @@
+/* QState -- PORT SUBSTITUTE spelling alias. */
+#include <qstatemachine.h>

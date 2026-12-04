@@ -1,0 +1,9 @@
+// txtfmlyr.h -- PORT GLUE, not upstream source.  ETEXT paragraph/character
+// formats; the declarations live in the shared substitute headers.
+#ifndef __TXTFMLYR_H_STUB__
+#define __TXTFMLYR_H_STUB__
+
+#include <txtfrmat.h>
+#include <frmtlay.h>
+
+#endif // __TXTFMLYR_H_STUB__

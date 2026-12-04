@@ -1,0 +1,2 @@
+/* HbDeviceDialog -- CamelCase Qt include spelling alias. */
+#include <hbdevicedialog.h>

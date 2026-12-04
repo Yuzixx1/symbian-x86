@@ -1,0 +1,2 @@
+/* QThread -- PORT SUBSTITUTE spelling alias. */
+#include <qthread.h>

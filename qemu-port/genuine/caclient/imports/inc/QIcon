@@ -1,0 +1,2 @@
+/* QIcon -- PORT SUBSTITUTE spelling alias. */
+#include <qicon.h>

@@ -1,0 +1,33 @@
+/* qevent.h -- PORT SUBSTITUTE. */
+#ifndef __QT_SHIM_QEVENT_H__
+#define __QT_SHIM_QEVENT_H__
+#include <qglobal.h>
+#include <qnamespace.h>
+class QEvent
+    {
+public:
+    enum Type
+        {
+        None = 0,
+        ApplicationActivate = 121,
+        ApplicationDeactivate = 122,
+        Close = 19,
+        KeyPress = 6,
+        User = 1000
+        };
+    QEvent(Type aType) : iType(aType) {}
+    virtual ~QEvent() {}
+    Type type() const { return iType; }
+private:
+    Type iType;
+    };
+class QKeyEvent : public QEvent
+    {
+public:
+    QKeyEvent(Type aType, int aKey)
+        : QEvent(aType), iKey(aKey) {}
+    int key() const { return iKey; }
+private:
+    int iKey;
+    };
+#endif

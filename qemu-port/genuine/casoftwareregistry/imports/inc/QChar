@@ -1,0 +1,2 @@
+/* QChar -- CamelCase Qt include spelling alias. */
+#include <qchar.h>

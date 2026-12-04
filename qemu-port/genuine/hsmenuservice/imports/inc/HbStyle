@@ -1,0 +1,2 @@
+/* HbStyle -- CamelCase Qt include spelling alias. */
+#include <hbstyle.h>

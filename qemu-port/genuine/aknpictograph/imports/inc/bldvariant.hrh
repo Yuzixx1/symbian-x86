@@ -1,0 +1,28 @@
+/* bldvariant.hrh -- PORT SUBSTITUTE (genuine/aknpictograph/imports/inc).
+
+   AknPictographInterface.cpp tests KFeatureIdJapanesePicto. That name lives
+   in epoc32/include/bldvariant.hrh, the per-variant feature-definition header
+   the Symbian platform build generates from the device feature list; it is
+   not part of this workspace (the upstream copy of
+   persistentdata/featuremgmt/featuremgr/inc/featmgr.h only mentions it in a
+   usage example, not in an include).
+
+   Only the id this image needs is declared. The value is the genuine one, not
+   an invented offset: upstream
+   oss.FCL.sf.os.textandloc/charconvfw/charconvplugins/src/shared/
+   PictographObserver.h carries the same fallback definition
+   (`#define KFeatureIdJapanesePicto 1079`), and it is the id the S60
+   pictograph converters test.
+
+   Reached through aknpictograph_prefix.h, force-included ahead of the source
+   (the genuine -include/replaceable-header slot bldvariant.hrh occupies in a
+   device build). */
+#ifndef __AKNPICTOGRAPH_BLDVARIANT_SUBSTITUTE_H__
+#define __AKNPICTOGRAPH_BLDVARIANT_SUBSTITUTE_H__
+
+enum TFeatureId
+    {
+    KFeatureIdJapanesePicto = 1079
+    };
+
+#endif // __AKNPICTOGRAPH_BLDVARIANT_SUBSTITUTE_H__

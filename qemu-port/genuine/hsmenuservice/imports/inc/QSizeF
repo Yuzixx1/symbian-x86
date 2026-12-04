@@ -1,0 +1,2 @@
+/* QSizeF -- CamelCase Qt include spelling alias. */
+#include <qgeometry.h>

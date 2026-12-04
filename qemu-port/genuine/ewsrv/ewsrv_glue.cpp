@@ -10,11 +10,9 @@ GLREF_C TInt E32Main();   // genuine ws_main.cpp entry point
 // Genuine static constructors (CEvent) are folded into .data by link_ewsrv.ld.
 extern "C" void (*__init_array_start)(void);
 extern "C" void (*__init_array_end)(void);
-void EwsrvInstallHeap();
 
 extern "C" int app_main(void)
     {
-    EwsrvInstallHeap();
     for (void (**f)(void) = &__init_array_start; f != &__init_array_end; ++f)
         (*f)();
     RDebug::Printf("EWSRV: genuine window server starting\r\n");

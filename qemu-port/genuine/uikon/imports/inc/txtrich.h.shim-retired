@@ -1,0 +1,30 @@
+// txtrich.h -- PORT GLUE, not upstream source.  ETEXT rich text; only the
+// format types the genuine sources name are declared here.
+#ifndef __TXTRICH_H_STUB__
+#define __TXTRICH_H_STUB__
+
+#include <txtfmlyr.h>
+#include <txtfrmat.h>
+
+
+/** Text parser interface (ETEXT). */
+class MParser
+	{
+public:
+	virtual void Release() = 0;
+	virtual void Reset() = 0;
+	virtual void ParseL(TInt aStart, TInt aEnd, TInt aMode) = 0;
+	};
+
+/** Rich text object (ETEXT).  Only the static parser hook EIKON calls. */
+class CRichText : public CBase
+	{
+public:
+	IMPORT_C static void DeactivateParserDefaults();
+	IMPORT_C static void ActivateDefaultParserL(MParser* aParser);
+
+private:
+	TInt iReserved[8];
+	};
+
+#endif // __TXTRICH_H_STUB__

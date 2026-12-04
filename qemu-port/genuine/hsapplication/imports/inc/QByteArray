@@ -1,0 +1,2 @@
+/* QByteArray -- PORT SUBSTITUTE spelling alias. */
+#include <qbytearray.h>

@@ -1,0 +1,2 @@
+/* QPixmap -- CamelCase Qt include spelling alias. */
+#include <qpixmap.h>

@@ -1,0 +1,23 @@
+// mparser.h -- PORT GLUE, not upstream source.
+//
+// BAFL command-line parameter parser (CParser/TParam).  Only the TParam
+// declaration is needed by the genuine UIKON sources; bodies are link stubs.
+#ifndef __MPARSER_H_STUB__
+#define __MPARSER_H_STUB__
+
+#include <e32std.h>
+#include <e32base.h>
+
+/** One command-line parameter (BAFL CParser). */
+class TParam
+	{
+public:
+	TParam();
+
+	TPtrC iName;
+	TPtrC iValue;
+	TInt iFlags;
+	TInt iOther;
+	};
+
+#endif // __MPARSER_H_STUB__

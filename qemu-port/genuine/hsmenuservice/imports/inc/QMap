@@ -1,0 +1,2 @@
+/* QMap -- CamelCase Qt include spelling alias. */
+#include <qmap.h>

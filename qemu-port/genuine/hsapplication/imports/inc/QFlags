@@ -1,0 +1,2 @@
+/* QFlags -- PORT SUBSTITUTE spelling alias. */
+#include <qflags.h>

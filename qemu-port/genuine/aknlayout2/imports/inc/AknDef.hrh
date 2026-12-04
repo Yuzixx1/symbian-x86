@@ -1,0 +1,11 @@
+// AknDef.hrh -- owned header substitute for genuine/aknlayout2.
+// The genuine AknDef.hrh is not in this read-only source tree.  The only
+// type the compiled generated sources need from the Akn*Def header set,
+// TAknUiZoom, is defined in the genuine akndef.hrh
+// (oss.FCL.sf.mw.classicui/classicui_plat/ui_framework_definitions_api/inc),
+// which is on this component's include path.  Nothing else from the
+// original AknDef.hrh is referenced by generated/Nhd_akn_app.
+#ifndef AKNDEF_HRH_SUBSTITUTE__
+#define AKNDEF_HRH_SUBSTITUTE__
+#include <akndef.hrh>
+#endif

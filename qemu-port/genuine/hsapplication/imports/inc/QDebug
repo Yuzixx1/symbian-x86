@@ -1,0 +1,2 @@
+/* QDebug -- PORT SUBSTITUTE spelling alias. */
+#include <qdebug.h>

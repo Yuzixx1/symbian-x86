@@ -1,0 +1,2 @@
+/* QTimer -- PORT SUBSTITUTE spelling alias. */
+#include <qtimer.h>

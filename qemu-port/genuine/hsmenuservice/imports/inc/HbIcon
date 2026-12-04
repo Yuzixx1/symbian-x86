@@ -1,0 +1,2 @@
+/* HbIcon -- CamelCase Qt include spelling alias. */
+#include <hbicon.h>

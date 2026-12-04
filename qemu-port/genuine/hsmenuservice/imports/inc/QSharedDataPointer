@@ -1,0 +1,2 @@
+/* QSharedDataPointer -- CamelCase Qt include spelling alias. */
+#include <qshareddata.h>

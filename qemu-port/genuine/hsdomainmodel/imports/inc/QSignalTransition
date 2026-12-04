@@ -1,0 +1,2 @@
+/* QSignalTransition -- PORT SUBSTITUTE spelling alias. */
+#include <qsignaltransition.h>

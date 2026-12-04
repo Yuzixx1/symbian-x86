@@ -1,0 +1,4 @@
+EXPORTS
+	_ZN9CdlEngine11GetFunctionE4TUidi @ 55 NONAME
+	_ZN9CdlEngine21CustomisationInstanceE4TUid @ 67 NONAME
+	_ZN9CdlEngine9LastApiIdEv @ 77 NONAME

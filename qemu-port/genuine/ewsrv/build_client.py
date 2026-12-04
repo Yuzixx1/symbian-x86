@@ -124,8 +124,6 @@ def main():
     nm = subprocess.run(["nm", "-u", str(BUILD / "ewclient_pass1.elf")],
                         capture_output=True, text=True).stdout
     undef = sorted({ln.split()[-1] for ln in nm.splitlines() if ln.strip()})
-    local_stubs = {"_ZN4Exec10HeapSwitchEP10RAllocator"}  # defined in stubs.S
-    undef = [s for s in undef if s not in local_stubs]
     needed = [s for s in undef if s in defs]
     unknown = [s for s in undef if s not in defs]
     print(f"EUSER imports={len(needed)} unknown={unknown}", flush=True)

@@ -1,0 +1,2 @@
+/* HbApplication -- PORT SUBSTITUTE spelling alias. */
+#include <hbapplication.h>
