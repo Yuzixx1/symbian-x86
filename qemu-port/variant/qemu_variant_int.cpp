@@ -585,7 +585,23 @@ extern "C" void QemuKbdIsr(TAny* /*aPtr*/)
         if (std)
             QemuEwsrvPushKey((sc & 0x80u) == 0u, (TUint)std);
         if (ext)
-            continue;   // extended keys were always skipped for the shell ring
+            {
+            // E0-prefixed arrow makes: emit VT100-style ESC [ A/B/C/D into the
+            // shell ring so gui_key in user/guilib.c can decode them. Other E0
+            // keys and all E0 breaks stay ignored for the shell ring; the EWSRV
+            // push above is unaffected.
+            if (!(sc & 0x80u))
+                {
+                switch (sc)
+                    {
+                    case 0x48: QemuKbdPush(27); QemuKbdPush('['); QemuKbdPush('A'); break;
+                    case 0x4B: QemuKbdPush(27); QemuKbdPush('['); QemuKbdPush('D'); break;
+                    case 0x4D: QemuKbdPush(27); QemuKbdPush('['); QemuKbdPush('C'); break;
+                    case 0x50: QemuKbdPush(27); QemuKbdPush('['); QemuKbdPush('B'); break;
+                    }
+                }
+            continue;   // remaining extended keys were always skipped for the shell ring
+            }
         if (sc == 0x2A || sc == 0x36) { sShift = 1; continue; }
         if (sc == 0xAA || sc == 0xB6) { sShift = 0; continue; }
         // Set-1 break scancodes have bit 7 set; the matching make scancode is

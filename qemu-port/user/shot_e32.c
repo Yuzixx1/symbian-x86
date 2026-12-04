@@ -43,8 +43,6 @@
 extern "C" int  exec2(unsigned number, unsigned a1, unsigned a2); /* user/start.S */
 extern "C" void process_exit(int reason) __attribute__((noreturn));
 extern "C" int  file_save(const char* path, const void* data, unsigned length);
-void EwsrvInstallHeap();                          /* genuine/ewsrv/ewsrv_shims.cpp */
-
 /* ---- capture geometry / private patch buffer ---------------------------- */
 #define CAP_W       64u
 #define CAP_H       64u
@@ -86,7 +84,7 @@ static void zero8(void* p, unsigned n)
 
 extern "C" int app_main(void)
 {
-    EwsrvInstallHeap();                 /* port heap before any EUSER alloc */
+    /* Heap is installed by the loader's genuine SetupThreadHeap entry veneer. */
     RDebug::Printf("SHOT: START\r\n");
 
     /* 1. framebuffer geometry via exec 270 op 2 (NOT winsrv 249/250). */

@@ -118,9 +118,45 @@ void QemuVariantAsic::Init1()
     // and a tick before then would hit an uninitialised timer queue.
     }
 
+// EHalGroupVariant handler.  UserHal::MachineInfo (EUSER us_exec.cpp:6040)
+// calls Exec::HalFunction(EHalGroupVariant, EVariantHalVariantInfo, ...) and
+// treats the attribute as "must always be implemented!"; without it the call
+// returns KErrNotSupported and CFontStore::ConstructL (FNTSTORE.CPP:2250)
+// leaves, so genuine FBSERV panics KFBSERVPanicCategory KErrServerTerminated
+// (-15) in FbsMain's TRAP assert.  Answer with a zeroed TVariantInfoV01: the
+// port has no ROM header, LEDs or clock probe, and every other field
+// (display/pointing/keyboard) MachineInfo fills from other HAL groups is
+// optional there.
+static TInt VariantHalFunction(TAny*, TInt aFunction, TAny* a1, TAny*)
+    {
+    if (aFunction != EVariantHalVariantInfo)
+        return KErrNotSupported;
+    TVariantInfoV01 info;
+    for (TUint i = 0; i < sizeof(info); ++i)
+        ((TUint8*)&info)[i] = 0;
+    info.iProcessorClockInKHz = 1000000;  // nominal QEMU TSC-speed placeholder
+    info.iSpeedFactor = 100;              // 100% of reference speed
+    Kern::InfoCopy(*(TDes8*)a1, TPtrC8((const TUint8*)&info, sizeof(info)));
+    return KErrNone;
+    }
+
+void QemuVariantHalRegister()
+    {
+    // Kern::AddHalEntry refuses EHalGroupVariant/Kernel/Power by design
+    // (sutils.cpp:83), so the variant group entry is written directly into
+    // K::HalEntryArray -- the same array ExecHandler::HalFunction (sexec.cpp:
+    // 1502) dispatches through.  K::Init3 zeroed the array before Init3 ran.
+    NKern::LockSystem();
+    K::HalEntryArray[EHalGroupVariant].iFunction = &VariantHalFunction;
+    K::HalEntryArray[EHalGroupVariant].iPtr = 0;
+    NKern::UnlockSystem();
+    KPrintf("VARIANT: EHalGroupVariant(%d) entry installed\r\n", (TInt)EHalGroupVariant);
+    }
+
 void QemuVariantAsic::Init3()
     {
     QemuUart::EnableRxIrq();  // RDA interrupt (ISR drains RBR to input ring)
+
     QemuIrq::Enable(0);       // PIT tick -> genuine NTimerQ::Tick
     QemuIrq::Enable(1);       // PS/2 keyboard
     QemuIrq::Enable(4);       // COM1 receive
@@ -132,6 +168,7 @@ void QemuVariantAsic::Init3()
     // K::Init3 already allocated K::HalEntryArray before A::Init3 (sinit.cpp),
     // so the display group can be registered from pure variant code.
     QemuDisplayRegisterHal();
+    QemuVariantHalRegister();
 
     // Mount the first partition of the first AHCI disk (dev 4, part 0 as
     // discovered by QEMU: "ahci: port 0 QEMU HARDDISK"). The first FatMount
@@ -169,6 +206,22 @@ void QemuVariantAsic::Init3()
     // take kernel mutexes). FAT is mounted above, so images load here just as
     // the shell's RunImage loads.
     PortTrapExecInstall();
+    // [SUPSTACK] User threads default to K::SupervisorThreadStackSize (4 KiB,
+    // memmodel/epoc/direct/x86/xinit.cpp:32).  PROVEN by the loadershim13
+    // bracket: the EIKSRVS process's DllLock (kernel heap 0x01023848) sits
+    // only 0x2e0 bytes BELOW its main thread's supervisor stack base
+    // (0x01023b28, size 0x1000), and the DllLock's iOrder/iCleanup.iThread
+    // are trashed exactly between the shim's ELoadLibrary enter and the
+    // code-seg section -- the deep load path (FatReadPath, E32LoadDll,
+    // e32run) overflows the 4 KiB supervisor stack downward.  Raise the
+    // default to 8 KiB: enough headroom for the deep path (overflow < 1 KiB)
+    // without the kernel-heap pressure 32 KiB stacks caused (loadershim12:
+    // KERN-HEAP corruption at EFILE startup, before any shim activity).
+    // xinit.cpp set the 4 KiB default during memory-model init, i.e. before
+    // this point, so the assignment sticks for every user thread created
+    // from here on.
+    K::SupervisorThreadStackSize = 0x2000;
+    KPrintf("KERN: supervisor thread stack size raised to 8KiB\r\n");
     GenuineBootSpawn();
     ShellSpawnFull();         // interactive console as genuine NThread
     }
@@ -350,6 +403,7 @@ extern "C" TInt QemuVariantEntry(TInt /*aReason*/)
     for (TUint i = 0; i < (TUint)KNumTraceMaskWords; ++i)
         sp.iDebugMask[i] = 0;
     sp.iDebugMask[0] = (1u << 1);  // KBOOT only: boot progress without scheduler chatter
+    sp.iDebugMask[0] |= (1u << 31);  // KPANIC: the DMutex ordering-violation trace names both mutexes and orders
     return 0;  // aMode=0: no per-mode VariantInitialise calls
     }
 

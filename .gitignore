@@ -41,3 +41,6 @@ __pycache__/
 # Scratch working areas (throwaway probes and extractions, not project content).
 /.scratch_x6wall/
 /scratchpad/
+
+# Host tool build outputs (sources live in host-tools/rcomp/{src,inc}, Makefile).
+/qemu-port/host-tools/rcomp/build/

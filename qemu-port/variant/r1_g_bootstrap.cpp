@@ -104,7 +104,9 @@ TInt LoadSuspended(const BootRequest& boot,BootResult& out) {
         req.client.threadHandle=KCurrentThreadHandle;req.client.processHandle=KCurrentProcessHandle;req.client.ownerType=EOwnerThread;
         R1G::Limits limits={16*1024*1024,32*1024*1024,MaxSegments};
         r=R1G::BuildPlan(w->plan,w->source,req,limits,out.diagnostic);
-        if(!r && (w->plan.nodes[0].image.capabilities[0] || w->plan.nodes[0].image.capabilities[1]))r=KErrPermissionDenied;
+        // Genuine cap-bearing EXEs (e.g. APSEXE with ProtServ) are permitted in
+        // the port: declared capabilities are copied into DProcess::iS.iCaps by
+        // the loader and must not reject the suspended launch.
         if(!r) {
             R1G::LoadResult result;r=R1G::Materialise(w->plan,w->objects,w->ledger,result,out.diagnostic);
             if(!r){out.handle=result.clientHandle;out.process=w->objects.PublishedProcess();}

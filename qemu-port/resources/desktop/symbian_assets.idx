@@ -1,0 +1,52 @@
+# symbian_assets index
+# format: name offset size width height  (offsets/size in bytes into symbian_assets.raw)
+# pixel format: 32bpp RGBA, 0xAARRGGBB little-endian dwords, row-major
+# preferred skin set: haze (repo oss.FCL.sf.mw.uiresources, commit b78660bec788)
+# font_eon14_ascii: SQUASHED.BDF (sha256 2d72929cba73520d..., repo oss.FCL.sf.os.textandloc, commit 59666d6704fee305),
+#   16x6 sheet of 16x16 cells, codepoints 32..127, cell = codepoint-32; cell px(0,0) R=advance G=xoff+64 B=yoff+64 A=255,
+#   px(1,0) R=w G=h B=0 A=255, glyph px (1+b,1+r) opaque white where MSB-first bit set
+# font_eon14_ascii_aa2: same BDF, 16x6 cells of 32x32, 2x LANCZOS coverage AA (RGB white, A=coverage),
+# cba_btn_*: genuine haze 9-slice qsn_fr_button_*_normal.svg (sha256 pinned in make_symbian_assets.py), rendered exactly 8x8
+qgn_graf_bg_prt_top 0 129600 360 90
+qgn_graf_bg_prt_bottom 129600 57600 360 40
+qgn_indi_battery_strength 187200 3840 20 48
+qgn_indi_signal_strength 191040 3840 20 48
+qgn_menu_appsgrid 194880 9216 48 48
+app_calendar 204096 9216 48 48
+app_contacts 213312 9216 48 48
+app_log 222528 9216 48 48
+app_internet 231744 9216 48 48
+app_messaging 240960 9216 48 48
+app_gallery 250176 9216 48 48
+app_store 259392 9216 48 48
+app_music 268608 9216 48 48
+app_maps 277824 9216 48 48
+app_games 287040 9216 48 48
+app_settings 296256 9216 48 48
+app_applications 305472 9216 48 48
+cba_btn_tl 314688 256 8 8
+cba_btn_tr 314944 256 8 8
+cba_btn_bl 315200 256 8 8
+cba_btn_br 315456 256 8 8
+cba_btn_t 315712 256 8 8
+cba_btn_b 315968 256 8 8
+cba_btn_l 316224 256 8 8
+cba_btn_r 316480 256 8 8
+cba_btn_center 316736 256 8 8
+app_download 316992 9216 48 48
+app_help 326208 9216 48 48
+x6_calendar 335424 65536 128 128
+x6_contacts 400960 65536 128 128
+x6_log 466496 65536 128 128
+x6_internet 532032 65536 128 128
+x6_messaging 597568 65536 128 128
+x6_gallery 663104 65536 128 128
+x6_download 728640 65536 128 128
+x6_music 794176 65536 128 128
+x6_maps 859712 65536 128 128
+x6_settings 925248 65536 128 128
+x6_help 990784 65536 128 128
+x6_apps 1056320 65536 128 128
+font_s60_aa2 1121856 393216 512 192
+x6_wallpaper 1515072 1638400 640 640
+x6_skin_top 3153472 63492 143 111

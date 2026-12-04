@@ -1,0 +1,658 @@
+{
+ "version": 1,
+ "comment": "S60 UI staging manifest: every genuine E32 image from qemu-port/genuine/build needed by the S60 UI boot chain, with the launch order proposal in README.md. Statically verified by tools/r1_genuine_s60stage_test.py (PE2 import closure, ordinal range, trap slots).",
+ "build_dir": "genuine/build",
+ "images": [
+  {
+   "name": "EUSER",
+   "file": "EUSER.DLL",
+   "kind": "DLL",
+   "uid3": "0x100039e5",
+   "size": 412104,
+   "role": "user-library",
+   "note": "prebuilt genuine EUSER (2503 exports), lives at qemu-port/EUSER.DLL, not in genuine/build"
+  },
+  {
+   "name": "EFILE",
+   "file": "EFILE.E32",
+   "kind": "EXE",
+   "uid3": "0x100000bf",
+   "size": 273044,
+   "role": "file-server"
+  },
+  {
+   "name": "EFSRV",
+   "file": "EFSRV.DLL",
+   "kind": "DLL",
+   "uid3": "0x100000bf",
+   "size": 263580,
+   "role": "file-server"
+  },
+  {
+   "name": "ESTART",
+   "file": "estart_.E32",
+   "kind": "EXE",
+   "uid3": "0x10272c04",
+   "size": 25848,
+   "role": "boot"
+  },
+  {
+   "name": "DM_DOMAINSRV",
+   "file": "dm_domainsrv.E32",
+   "kind": "EXE",
+   "uid3": "0x10000002",
+   "size": 33392,
+   "role": "system-server"
+  },
+  {
+   "name": "GDI",
+   "file": "GDI.DLL",
+   "kind": "DLL",
+   "uid3": "0x10003b15",
+   "size": 94788,
+   "role": "graphics"
+  },
+  {
+   "name": "BITGDI",
+   "file": "BITGDI.DLL",
+   "kind": "DLL",
+   "uid3": "0x10003b18",
+   "size": 121524,
+   "role": "graphics"
+  },
+  {
+   "name": "FBSCLI",
+   "file": "FBSCLI.DLL",
+   "kind": "DLL",
+   "uid3": "0x10003a15",
+   "size": 81540,
+   "role": "graphics"
+  },
+  {
+   "name": "FBSERV",
+   "file": "FBSERV.E32",
+   "kind": "EXE",
+   "uid3": "0x10003a16",
+   "size": 35932,
+   "role": "font-bitmap-server"
+  },
+  {
+   "name": "FNTSTR",
+   "file": "FNTSTR.DLL",
+   "kind": "DLL",
+   "uid3": "0x10003b1a",
+   "size": 48512,
+   "role": "graphics"
+  },
+  {
+   "name": "FREETYPE",
+   "file": "FREETYPE.DLL",
+   "kind": "DLL",
+   "uid3": "0x100012a7",
+   "size": 139284,
+   "role": "graphics"
+  },
+  {
+   "name": "SCDV",
+   "file": "SCDV.DLL",
+   "kind": "DLL",
+   "uid3": "0x100001ec",
+   "size": 220176,
+   "role": "graphics"
+  },
+  {
+   "name": "SG",
+   "file": "SG.DLL",
+   "kind": "DLL",
+   "uid3": "0x102872c5",
+   "size": 5996,
+   "role": "graphics"
+  },
+  {
+   "name": "WSGRAPHICDRAWER",
+   "file": "WSGRAPHICDRAWER.DLL",
+   "kind": "DLL",
+   "uid3": "0x10281920",
+   "size": 6668,
+   "role": "graphics"
+  },
+  {
+   "name": "WS32",
+   "file": "WS32.DLL",
+   "kind": "DLL",
+   "uid3": "0x10003b21",
+   "size": 42524,
+   "role": "graphics"
+  },
+  {
+   "name": "WSERV",
+   "file": "WSERV.E32",
+   "kind": "EXE",
+   "uid3": "0x10003b20",
+   "size": 187720,
+   "role": "window-server"
+  },
+  {
+   "name": "EWSRV",
+   "file": "EWSRV.E32",
+   "kind": "EXE",
+   "uid3": "0x100000bf",
+   "size": 56812,
+   "role": "window-server"
+  },
+  {
+   "name": "EWCLIENT",
+   "file": "EWCLIENT.E32",
+   "kind": "EXE",
+   "uid3": "0x100000bf",
+   "size": 53812,
+   "role": "window-server",
+   "note": "EWSRV companion client image; imports euser only"
+  },
+  {
+   "name": "HAL",
+   "file": "HAL.DLL",
+   "kind": "DLL",
+   "uid3": "0x100039e8",
+   "size": 6872,
+   "role": "graphics"
+  },
+  {
+   "name": "CENTRALREPOSITORY",
+   "file": "CENTRALREPOSITORY.DLL",
+   "kind": "DLL",
+   "uid3": "0x101fbc70",
+   "size": 6684,
+   "role": "system-server"
+  },
+  {
+   "name": "CENTRALREPOSITORYSRV",
+   "file": "CENTRALREPOSITORYSRV.E32",
+   "kind": "EXE",
+   "uid3": "0x10202be9",
+   "size": 69460,
+   "role": "system-server"
+  },
+  {
+   "name": "ECOM",
+   "file": "ECOM.DLL",
+   "kind": "DLL",
+   "uid3": "0x10009d8e",
+   "size": 13208,
+   "role": "system-server"
+  },
+  {
+   "name": "ECOMSERVER",
+   "file": "ECOMSERVER.E32",
+   "kind": "EXE",
+   "uid3": "0x10009d8f",
+   "size": 47608,
+   "role": "system-server"
+  },
+  {
+   "name": "FEATMGR",
+   "file": "FEATMGR.DLL",
+   "kind": "DLL",
+   "uid3": "0x10005a2b",
+   "size": 7060,
+   "role": "system-server",
+   "note": "genuine Feature Manager DLL; 58 positional exports (ord 1-3 = InitializeLibL/UnInitializeLib/FeatureSupported); imports euser (52) + estor (7)"
+  },
+  {
+   "name": "FEATMGRSERVER",
+   "file": "FEATMGRSERVER.EXE",
+   "kind": "EXE",
+   "uid3": "0x10205054",
+   "size": 22740,
+   "role": "system-server",
+   "note": "genuine Feature Manager server EXE; no exports; imports euser (113) + efsrv (9) + estor (12) + ecom (3) + bafl (4)"
+  },
+  {
+   "name": "APPARC",
+   "file": "APPARC.DLL",
+   "kind": "DLL",
+   "uid3": "0x10003a3d",
+   "size": 34044,
+   "role": "apparc"
+  },
+  {
+   "name": "APSERV",
+   "file": "APSERV.DLL",
+   "kind": "DLL",
+   "uid3": "0x10003a3e",
+   "size": 53664,
+   "role": "apparc"
+  },
+  {
+   "name": "APSEXE",
+   "file": "APSEXE.EXE",
+   "kind": "EXE",
+   "uid3": "0x10003a3f",
+   "size": 3140,
+   "role": "apparc"
+  },
+  {
+   "name": "APFILE",
+   "file": "APFILE.DLL",
+   "kind": "DLL",
+   "uid3": "0x10003a3b",
+   "size": 18596,
+   "role": "apparc"
+  },
+  {
+   "name": "APGRFX",
+   "file": "APGRFX.DLL",
+   "kind": "DLL",
+   "uid3": "0x10003a3c",
+   "size": 49196,
+   "role": "apparc"
+  },
+  {
+   "name": "APLIST",
+   "file": "APLIST.DLL",
+   "kind": "DLL",
+   "uid3": "0x11003a3c",
+   "size": 45096,
+   "role": "apparc"
+  },
+  {
+   "name": "APSTART",
+   "file": "APSTART.DLL",
+   "kind": "DLL",
+   "uid3": "0x200086a0",
+   "size": 1660,
+   "role": "apparc"
+  },
+  {
+   "name": "CAAPPSCANNER",
+   "file": "CAAPPSCANNER.DLL",
+   "kind": "DLL",
+   "uid3": "0x20028704",
+   "size": 11348,
+   "role": "apparc"
+  },
+  {
+   "name": "CASOFTWAREREGISTRY",
+   "file": "CASOFTWAREREGISTRY.DLL",
+   "kind": "DLL",
+   "uid3": "0x2002dcf5",
+   "size": 11000,
+   "role": "system-server",
+   "note": "genuine SCR (software component registry) DLL; dependency of HSMENUSERVICEPROVIDER; imports euser/efsrv/cautils (cautils.dll now provided by staged CAUTILS.DLL)"
+  },
+  {
+   "name": "CAUTILS",
+   "file": "CAUTILS.DLL",
+   "kind": "DLL",
+   "uid3": "0x2001cb55",
+   "size": 10388,
+   "role": "uikon",
+   "note": "genuine common UI utils (105 genuine exports; ordinal 59 = MenuUtils::InitTextResolverSymbianL real body, not a trap); provides cautils.dll for CASOFTWAREREGISTRY; imports euser (38) + efsrv (4)"
+  },
+  {
+   "name": "CACLIENT",
+   "file": "CACLIENT.DLL",
+   "kind": "DLL",
+   "uid3": "0x20022f81",
+   "size": 48516,
+   "role": "homescreen",
+   "note": "genuine content-storage client API (qmake project contentstorage/caclient, TARGET.UID3 from caclient.pro), built from the genuine sources against the genuine eabi caclientu.def: 219/219 positional exports (22 of the slots are ABSENT/RTTI trap stubs: typeinfo/vtable objects absent under -fno-rtti plus CaService::m_instance's data trap); 138 PE2 imports across euser (73) + cautils (48) + apgrfx (10) + estor (5) + bafl (2), all staged; provides caclient.dll for HSMENUSERVICEPROVIDER.DLL"
+  },
+  {
+   "name": "ESTOR",
+   "file": "ESTOR.DLL",
+   "kind": "DLL",
+   "uid3": "0x10003b0d",
+   "size": 70976,
+   "role": "text"
+  },
+  {
+   "name": "ETEXT",
+   "file": "ETEXT.DLL",
+   "kind": "DLL",
+   "uid3": "0x10003a1c",
+   "size": 81728,
+   "role": "text"
+  },
+  {
+   "name": "TAGMA",
+   "file": "TAGMA.DLL",
+   "kind": "DLL",
+   "uid3": "0x1000569f",
+   "size": 72960,
+   "role": "text"
+  },
+  {
+   "name": "FIELD",
+   "file": "FIELD.DLL",
+   "kind": "DLL",
+   "uid3": "0x10003a1b",
+   "size": 10568,
+   "role": "text"
+  },
+  {
+   "name": "FORM",
+   "file": "FORM.DLL",
+   "kind": "DLL",
+   "uid3": "0x10003b27",
+   "size": 75180,
+   "role": "text"
+  },
+  {
+   "name": "LINEBREAK",
+   "file": "LINEBREAK.DLL",
+   "kind": "DLL",
+   "uid3": "0x101f747f",
+   "size": 19236,
+   "role": "text"
+  },
+  {
+   "name": "CHARCONV",
+   "file": "CHARCONV.DLL",
+   "kind": "DLL",
+   "uid3": "0x10003b11",
+   "size": 24352,
+   "role": "text"
+  },
+  {
+   "name": "BAFL",
+   "file": "BAFL.DLL",
+   "kind": "DLL",
+   "uid3": "0x10003a0f",
+   "size": 56476,
+   "role": "text"
+  },
+  {
+   "name": "CONE",
+   "file": "CONE.DLL",
+   "kind": "DLL",
+   "uid3": "0x10003a41",
+   "size": 58816,
+   "role": "uikon",
+   "note": "[rebuilt 2025-12-03: COEMAIN.CPP SetAppUi observation trace (CONE); eikcoctl+avkon provider bindings (EIKCTL/EIKCOCTL) close the CEikBorderedControl/CAknControl/CCoeControl constructor chain]"
+  },
+  {
+   "name": "EIKCORE",
+   "file": "EIKCORE.DLL",
+   "kind": "DLL",
+   "uid3": "0x10004892",
+   "size": 52872,
+   "role": "uikon"
+  },
+  {
+   "name": "EIKCTL",
+   "file": "EIKCTL.DLL",
+   "kind": "DLL",
+   "uid3": "0x1000489c",
+   "size": 114260,
+   "role": "uikon",
+   "note": "[rebuilt 2025-12-03: COEMAIN.CPP SetAppUi observation trace (CONE); eikcoctl+avkon provider bindings (EIKCTL/EIKCOCTL) close the CEikBorderedControl/CAknControl/CCoeControl constructor chain]"
+  },
+  {
+   "name": "EIKCOCTL",
+   "file": "EIKCOCTL.DLL",
+   "kind": "DLL",
+   "uid3": "0x1000489e",
+   "size": 478488,
+   "role": "uikon",
+   "note": "[rebuilt 2025-12-03: COEMAIN.CPP SetAppUi observation trace (CONE); eikcoctl+avkon provider bindings (EIKCTL/EIKCOCTL) close the CEikBorderedControl/CAknControl/CCoeControl constructor chain]"
+  },
+  {
+   "name": "EIKDLG",
+   "file": "EIKDLG.DLL",
+   "kind": "DLL",
+   "uid3": "0x10004898",
+   "size": 95992,
+   "role": "uikon"
+  },
+  {
+   "name": "EIKCDLG",
+   "file": "EIKCDLG.DLL",
+   "kind": "DLL",
+   "uid3": "0x10004890",
+   "size": 14096,
+   "role": "uikon"
+  },
+  {
+   "name": "EIKSRV",
+   "file": "EIKSRV.DLL",
+   "kind": "DLL",
+   "uid3": "0x10003a4a",
+   "size": 27536,
+   "role": "uikon"
+  },
+  {
+   "name": "EIKSRVC",
+   "file": "EIKSRVC.DLL",
+   "kind": "DLL",
+   "uid3": "0x100053b1",
+   "size": 2644,
+   "role": "uikon"
+  },
+  {
+   "name": "EIKSRVUI",
+   "file": "EIKSRVUI.DLL",
+   "kind": "DLL",
+   "uid3": "0x100053d0",
+   "size": 32972,
+   "role": "uikon"
+  },
+  {
+   "name": "EIKALERT",
+   "file": "EIKALERT.DLL",
+   "kind": "DLL",
+   "uid3": "0x100056df",
+   "size": 1180,
+   "role": "uikon"
+  },
+  {
+   "name": "AVKON",
+   "file": "AVKON.DLL",
+   "kind": "DLL",
+   "uid3": "0x100056c6",
+   "size": 1052620,
+   "role": "avkon",
+   "note": "genuine S60 UI library; 4577 positional exports (4306 genuine bodies, 271 ABSENT/RTTI trap slots); 1834 PE2 imports across 21 provider blocks (euser 323, efsrv 12, gdi 35, bitgdi 7, fbscli 39, ws32 95, bafl 33, apparc 34, apgrfx 24, cone 223, eikcore 107, eiksrvc 5, ecom 3, estor 17, aknlayout2scalable 23, aknskins 79, cdlengine 13, centralrepository 9, eikdlg 92, eikctl 141, eikcoctl 520) under the loader caps KE32MaxImportDlls=24 / KE32MaxImportSlots=2048; the eikdlg/eikctl/eikcoctl blocks bind the CEikDialog/CEikBorderedControl/CCoeControl constructor chain every AvKon dialog needs (was: zero-return stubs, see genuine/avkon/build_avkon.py PROVIDER_DEFS)"
+  },
+  {
+   "name": "10281F13",
+   "file": "10281F13.DLL",
+   "kind": "DLL",
+   "uid3": "0x10281f13",
+   "size": 1955324,
+   "role": "avkon",
+   "note": "aknlayout2scalable LAF data (filename is its UID3; PE2 imports name aknlayout2scalable.dll, provided by AKNLAYOUT2SCALABLE.DLL)"
+  },
+  {
+   "name": "AKNLAYOUT2SCALABLE",
+   "file": "AKNLAYOUT2SCALABLE.DLL",
+   "kind": "DLL",
+   "uid3": "0x102040d7",
+   "size": 9516,
+   "role": "avkon",
+   "note": "aknlayout2scalable provider for 10281F13.DLL (15 ordinals); imports euser only"
+  },
+  {
+   "name": "AKNSKINS",
+   "file": "AKNSKINS.DLL",
+   "kind": "DLL",
+   "uid3": "0x10005a26",
+   "size": 69492,
+   "role": "avkon"
+  },
+  {
+   "name": "AKNICON",
+   "file": "AKNICON.DLL",
+   "kind": "DLL",
+   "uid3": "0x1020735a",
+   "size": 33420,
+   "role": "avkon"
+  },
+  {
+   "name": "AKNSKINRENDERLIB",
+   "file": "AKNSKINRENDERLIB.DLL",
+   "kind": "DLL",
+   "uid3": "0x101f8739",
+   "size": 72244,
+   "role": "avkon"
+  },
+  {
+   "name": "AKNSKINSRV",
+   "file": "AKNSKINSRV.DLL",
+   "kind": "DLL",
+   "uid3": "0x10005a35",
+   "size": 93920,
+   "role": "avkon",
+   "note": "skin-server engine; AKNSKINSRVMAIN imports it by name"
+  },
+  {
+   "name": "AKNSKINSRVMAIN",
+   "file": "AKNSKINSRVMAIN.EXE",
+   "kind": "EXE",
+   "uid3": "0x10207114",
+   "size": 3132,
+   "role": "avkon",
+   "note": "skin-server executable; imports aknskinsrv.dll only"
+  },
+  {
+   "name": "AKNNOTIFY",
+   "file": "AKNNOTIFY.DLL",
+   "kind": "DLL",
+   "uid3": "0x010f9a43",
+   "size": 12816,
+   "role": "avkon",
+   "note": "AKN notifier DLL; imports estor + euser"
+  },
+  {
+   "name": "AKNPICTOGRAPH",
+   "file": "AKNPICTOGRAPH.DLL",
+   "kind": "DLL",
+   "uid3": "0x10207364",
+   "size": 796,
+   "role": "avkon",
+   "note": "genuine AvKon pictograph interface DLL; 1 export (CAknPictographInterface::NewL); imports euser (10) + featmgr (ord 1-3)"
+  },
+  {
+   "name": "AKNPICTOGRAPHIMPL",
+   "file": "AKNPICTOGRAPHIMPL.DLL",
+   "kind": "DLL",
+   "uid3": "0x00000000",
+   "size": 29708,
+   "role": "avkon",
+   "note": "genuine AvKon pictograph implementation DLL; uid3 0x00000000 (loaded by name only); 1 export (pictograph drawer factory); imports euser (44) + fbscli (3) + cone (11) + gdi (6) + bitgdi (2)"
+  },
+  {
+   "name": "CAMENU",
+   "file": "CAMENU.DLL",
+   "kind": "DLL",
+   "uid3": "0x20022f8d",
+   "size": 23380,
+   "role": "avkon"
+  },
+  {
+   "name": "CAMENUSERVER",
+   "file": "CAMENUSERVER.E32",
+   "kind": "EXE",
+   "uid3": "0x20022f90",
+   "size": 3880,
+   "role": "avkon"
+  },
+  {
+   "name": "HSAPPLAUNCHER",
+   "file": "HSAPPLAUNCHER.E32",
+   "kind": "EXE",
+   "uid3": "0x20022f36",
+   "size": 8240,
+   "role": "homescreen"
+  },
+  {
+   "name": "ESHELL",
+   "file": "etshell_.E32",
+   "kind": "EXE",
+   "uid3": "0x101f7ae7",
+   "size": 85792,
+   "role": "console"
+  },
+  {
+   "name": "BCTESTPANE",
+   "file": "genuine/bctestpane/BCTESTPANE.E32",
+   "fat_name": "BCTESTPANE.E32",
+   "kind": "EXE",
+   "uid3": "0x2000475a",
+   "size": 6256,
+   "role": "s60-app",
+   "note": "genuine S60 5th edition bctestpane AvKon app (CAknViewAppUi shape). Lives under genuine/bctestpane/ rather than genuine/build/, so the s60stage closure test resolves it via the port-root path fallback. Its chrome (status pane layout R_AVKON_STATUS_PANE_LAYOUT_USUAL, softkeys R_AVKON_SOFTKEYS_OPTIONS_BACK, EIK_APP_INFO furniture) comes from the resident genuine AVKON.DLL/EIKCOCTL.DLL/EIKCORE.DLL/CONE.DLL/APPARC.DLL plus its own BCTESTPANE.RSC; provider names (euser/apparc/cone/eikcore/eikcoctl/avkon) are all under the 15-char import-key truncation limit"
+  },
+  {
+   "name": "2001B70B",
+   "file": "2001B70B.DLL",
+   "kind": "DLL",
+   "uid2": "0x10009d8d",
+   "uid3": "0x2001b70b",
+   "size": 2796,
+   "role": "ecom-plugin",
+   "note": "WSERV standard plugin (stdplugin.mmp, filename is its dll_uid): the render-stage factories CScreenRedraw::ConstructL resolves through REComSession (0x2001B70A std, 0x2001B70C flickerbuffer, 0x2001B70D fader).  Without it the plugin manager leaves iRenderStages NULL and the first scheduled redraw kills WSERV (wild vcall, KERN-EXEC -2).  ECOM pairs this image with resource/plugins/2001b70b.rsc under \\sys\\bin\\; the manifest root copy is the CDL-watcher-style C:<uid>.dll name.  Imports euser + wsgraphicdrawer + bitgdi (all staged)."
+  },
+  {
+   "name": "BAKSRV",
+   "file": "BAKSRV.DLL",
+   "kind": "DLL",
+   "uid3": "0x10004901",
+   "size": 16376,
+   "role": "system-server",
+   "note": "genuine BAFL backup server library (baksrv.dll, Baksrv.mmp; Baksrv.cpp + patchdata.cpp + ClientMessageSchema.cpp with bsul's clientmessage.cpp + ccacheddriveinfo.cpp compiled in, the genuine/ecom precedent); 49 exports (baksrv2u.def; ord 6 = CBaBackupServer::NewL); imports euser + bafl + efsrv; built by genuine/baksrv/build_baksrv.py"
+  },
+  {
+   "name": "BAKSRVS",
+   "file": "BAKSRVS.EXE",
+   "kind": "EXE",
+   "uid3": "0x10004900",
+   "size": 4176,
+   "role": "system-server",
+   "note": "genuine backup server process (baksrvs.exe, Baksrvs.mmp, EPOCSTACKSIZE 0x5000): renames its thread !BackupServer (the name CBaBackupSessionWrapper::Connect CreateSession uses), then constructs CBaBackupServer in-process or loads eikbackupsrv.dll when a Wserv thread is found; launched on demand by RProcess::Create('baksrvs') from babackup.cpp:86 StartServer, never typed at the prompt; imports euser + baksrv; built by genuine/baksrv/build_baksrv.py"
+  },
+  {
+   "name": "EIKBACKUPSRV",
+   "file": "EIKBACKUPSRV.DLL",
+   "kind": "DLL",
+   "uid3": "0x10004904",
+   "size": 6876,
+   "role": "uikon",
+   "note": "genuine Uikon backup server (eikbackupsrv.dll, EIKBACKUPSRV.MMP; EIKBAKSV.CPP + patchdata.cpp): the window-server-aware CBaBackupServer subclass baksrvs.exe loads via RLibrary Lookup(1) = CEikServBackupServer::NewL when it finds the Wserv thread; 16 exports (EIKBACKUPSRVU.DEF; ords 2-8 are the def's own ABSENT typeinfo slots, trapped at their genuine ordinal); imports euser + ws32 + apparc + apgrfx + baksrv; built by genuine/uikon/build_uikon.py module eikbackupsrv"
+  }
+ ],
+ "not_staged": [
+  {
+   "file": "EFSRV.elf/EFAT32.elf/EFILE.elf/estart_.elf/obj/",
+   "reason": "ELF intermediates, not E32 images"
+  },
+  {
+   "file": "EFAT32.FSY",
+   "reason": "file-system plugin loaded by EFILE; not an E32 image, must be on the boot disk but is not imported by name"
+  },
+  {
+   "file": "EFILE_RFS.E32, EFILE_RFS_NOPANIC.E32",
+   "reason": "alternate file-server builds; EFILE.E32 owns the single file-server slot"
+  },
+  {
+   "file": "EDISP.DLL/.E32",
+   "reason": "display-driver duplicate pair, EWSRV/EWSRV chain proven without it"
+  },
+  {
+   "file": "dbg2_.E32, dbg3_.E32",
+   "reason": "debug consoles"
+  },
+  {
+   "file": "GENUINE.E32, GENUINEDLL.E32, GENUINESRV.E32, EXPORTPROBE.E32, hal_smoke.E32, hal_halu.E32, F32CLIENT_RFS.E32, dm_domaincli.E32, dm_domainpolicy.E32, etshell_dbg.E32",
+   "reason": "probe/smoke/auxiliary components, not needed by the S60 UI chain"
+  },
+  {
+   "file": "HSMENUSERVICEPROVIDER.DLL",
+   "reason": "homescreen menu-service provider built and present; only its own image is held back -- both of its providers are staged now (caclient.dll -> CACLIENT.DLL, casoftwareregistry.dll -> CASOFTWAREREGISTRY.DLL), so it is stageable as of this refresh; staged with the S60 menu-service launch wave, which must also account for its 14 export traps on the menu-service path"
+  },
+  {
+   "file": "HSAPPLICATION.E32",
+   "reason": "homescreen application built and present; its import closure is now complete (euser, efsrv, apgrfx, cone, hsdomainmodel.dll, hsutils.dll -- HSDOMAINMODEL.DLL and HSUTILS.DLL both exist in genuine/build), and the S60 launch harness already stages it explicitly from LAUNCH_STAGE with those two providers picked up by its provider-closure pass; it stays out of this manifest because the GUI boot harness deliberately swaps it for the \\guishell fixture, and listing it here would pull it into that set"
+  }
+ ]
+}

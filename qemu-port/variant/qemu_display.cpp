@@ -483,6 +483,26 @@ TUint32 display_lfb()
 TUint display_fb_size()
     { return gReady ? gWidth * gHeight * (gBpp >> 3) : 0; }
 
+// Launch-time mapping helpers for e32load.cpp: a shell-launched GUI process
+// may be created while the display is still parked in text mode (gReady=0,
+// gLfb unset).  The VBE LFB address is still knowable -- it is the standard
+// VGA PCI BAR, probed without touching DISPI registers -- and the mapping
+// reserves the full window the configured mode can use, so PdMapUser does not
+// depend on the mode having been enabled first.
+TUint32 display_fb_map_base()
+    {
+    if (gReady && gLfb && gDispiId)
+        return (TUint32)gLfb;
+    return VgaLfbBase();
+    }
+
+TUint display_fb_map_size()
+    {
+    if (gReady && gDispiId)
+        return gWidth * gHeight * (gBpp >> 3);
+    return 3u * 1024u * 1024u;      // 1024x768x4 window, the mode we configure
+    }
+
 void display_geometry(TUint& aW, TUint& aH, TUint& aBpp)
     { aW = gWidth; aH = gHeight; aBpp = gBpp; }
 
@@ -520,8 +540,91 @@ static TInt DisplayHalFunction(TAny*, TInt aFunction, TAny* a1, TAny*)
         Kern::InfoCopy(*(TDes8*)a1, TPtrC8((const TUint8*)&info, sizeof(info)));
         return KErrNone;
         }
+    if (aFunction == EDisplayHalCurrentModeInfo)
+        {
+        // Genuine contract: a1 is a user-side TPckg<TVideoInfoV01> that the
+        // kernel handler fills and Kern::InfoCopy's, a2 is the secure-display
+        // flag (userhal.cpp:401-405 calls with a2=EFalse; template lcd.cpp:953
+        // shows the canonical TPckgBuf<TVideoInfoV01> + InfoCopy shape).
+        // TVideoInfoV01 field order mirrors kernelhwsrv/kernel/eka/include/
+        // videodriver.h:53-67 exactly (TSize = 2 x TInt on this ABI).
+        display_ensure_graphics();
+        if (!gReady || !gLfb)
+            return KErrNotSupported;
+        struct TQVideoInfo
+            {
+            TInt iSizeInPixelsW;
+            TInt iSizeInPixelsH;
+            TInt iSizeInTwipsW;
+            TInt iSizeInTwipsH;
+            TInt iIsMono;
+            TInt iIsPalettized;
+            TInt iBitsPerPixel;
+            TInt iVideoAddress;
+            TInt iOffsetToFirstPixel;
+            TInt iOffsetBetweenLines;
+            TInt iIsPixelOrderRGB;
+            TInt iIsPixelOrderLandscape;
+            TInt iDisplayMode;
+            };
+        TQVideoInfo info;
+        for (TUint i = 0; i < sizeof(info); ++i)
+            ((TUint8*)&info)[i] = 0;
+        info.iSizeInPixelsW = (TInt)gWidth;
+        info.iSizeInPixelsH = (TInt)gHeight;
+        // 96 dpi reference screen: 1440 twips / 96 dpi = 15 twips per pixel.
+        info.iSizeInTwipsW = (TInt)gWidth * 15;
+        info.iSizeInTwipsH = (TInt)gHeight * 15;
+        info.iIsMono = EFalse;
+        info.iIsPalettized = (gBpp == 8) ? ETrue : EFalse;
+        info.iBitsPerPixel = (TInt)gBpp;
+        info.iVideoAddress = (TInt)gLfb;   // the real Bochs VBE LFB
+        info.iOffsetToFirstPixel = 0;
+        info.iOffsetBetweenLines = (TInt)gPitch;
+        info.iIsPixelOrderRGB = ETrue;
+        info.iIsPixelOrderLandscape = ETrue;
+        // TDisplayMode enum values (gdi/inc/displaymode.h): EColor256=6,
+        // EColor64K=7, EColor16M=8, EColor16MU=11.
+        switch (gBpp)
+            {
+            case 32: info.iDisplayMode = 11; break;   // EColor16MU
+            case 24: info.iDisplayMode = 8; break;    // EColor16M
+            case 16: info.iDisplayMode = 7; break;    // EColor64K
+            case 8:  info.iDisplayMode = 6; break;    // EColor256
+            default: return KErrNotSupported;
+            }
+        Kern::InfoCopy(*(TDes8*)a1, TPtrC8((const TUint8*)&info, sizeof(info)));
+        return KErrNone;
+        }
     if (aFunction == EDisplayHalWsRegisterSwitchOnScreenHandling)
         return KErrNone;
+    // Raw HALData::TAttribute numbers (hal_data.h): some callers ask the
+    // kernel display HAL group with attribute numbers directly rather than
+    // through the EDisplayHal* function set.  a1 is then a user TInt*.
+    if (aFunction == 78u)               // EDisplayMemoryAddress
+        {
+        display_ensure_graphics();
+        TUint32 base = display_fb_map_base();
+        if (!base)
+            return KErrNotSupported;
+        kumemput32(a1, &base, sizeof(base));
+        return KErrNone;
+        }
+    if (aFunction == 79u)               // EDisplayOffsetToFirstPixel
+        {
+        TUint32 zero = 0;
+        kumemput32(a1, &zero, sizeof(zero));
+        return KErrNone;
+        }
+    if (aFunction == 80u)               // EDisplayOffsetBetweenLines
+        {
+        display_ensure_graphics();
+        TUint32 pitch = gReady ? (TUint32)(gWidth * (gBpp >> 3)) : 0u;
+        if (!pitch)
+            return KErrNotSupported;
+        kumemput32(a1, &pitch, sizeof(pitch));
+        return KErrNone;
+        }
     return KErrNotSupported;
     }
 

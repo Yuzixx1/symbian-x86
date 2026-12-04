@@ -25,7 +25,16 @@ struct QRomBlob
 
 // Identity-mapped RAM geometry (QEMU -m 128, link base 0x100000).
 static const unsigned long kQemuKernDataAddress = 0x1000000ul;
-static const unsigned long kQemuKernRegionSize  = 0x200000ul;
+// Kernel data region: the SvHeap chunk's INITIAL size ("Created SvHeap chunk,
+// addr 01000000, init size 00054000 max size 00114000"). iKernelLimit /
+// RamDriveStartAddress (= base + this) therefore lands at 0x1054000, inside the
+// kernel data footprint instead of 0x1200000 in the middle of the heap's growth
+// window. The chunk itself still grows to 0x114000 (top 0x1114000), which is
+// exactly where link.ld places .residents, so heap growth can never reach the
+// resident images. NOTE: TheRamDriveChunk is reserved at [iKernelLimit,
+// iUserDataAddress) with size 0 (measured at runtime); that window overlaps the
+// .residents arena, so nothing may ever commit it.
+static const unsigned long kQemuKernRegionSize  = 0x54000ul;
 static const unsigned long kQemuUserDataAddress = 0x2000000ul;
 static const unsigned long kQemuTotalRamSize    = 128ul * 1024ul * 1024ul;
 static const int kQemuInitialHeapSize = 0x40000;
@@ -82,8 +91,11 @@ void display_putc(TUint aX, TUint aY, char aCh, TUint aFg, TUint aBg);
 #define QEMU_DISPLAY_CELL_H (8u * QEMU_DISPLAY_FONT_SCALE + 2u)   // 18
 TInt display_test();                 // clear + border + "EKA2 GUI READY" + markers
 void QemuDisplayRegisterHal();       // register EHalGroupDisplay in Asic::Init3
+void QemuVariantHalRegister();       // register EHalGroupVariant in Asic::Init3
 TUint32 display_lfb();               // framebuffer physical base (u32)
 TUint display_fb_size();             // framebuffer byte size
+TUint32 display_fb_map_base();       // LFB base usable before graphics is on
+TUint display_fb_map_size();         // LFB mapping size usable before graphics
 void display_geometry(TUint& aW, TUint& aH, TUint& aBpp);
 TUint display_getpixel(TUint aX, TUint aY);  // 0x00RRGGBB readback
 void display_mode_list();            // list supported VBE modes + current mode
@@ -379,6 +391,147 @@ TInt ehci_port_reset(int aPort);        // zero-based root port reset + enable
 void ehci_info();                       // version / BAR / ports / per-port status
 
 // E32 image validation (variant/e32load.cpp). Stage 3a: validate + report.
+// Import blocks are name-keyed: a PE2 image may import from several DLLs
+// (EUSER + GDI + ...), and the loader resolves each block against its own
+// resident DLL.  The key is the normalised provider name matched by
+// ResidentKeyFromImportName() in e32load.cpp ("euser{000a0000}[100039e5].dll"
+// and plain ELF "EUSER" both key as "euser").
+enum
+    {
+    // 25 (2026-12-04, PHASE-14): AVKON's font-provisioning fix binds
+    // FONTUTILS + FONTPROVIDER (the AknFontProvider family that had been
+    // zero-returning stubs), taking AVKON to exactly 24 blocks; binding the
+    // genuine FEATMGR (FeatureManager::InitializeLibL, which
+    // CAknEnv::InstallAknEnvAsExtensionL must call so FONTPROVIDER's
+    // FeatureSupported does not panic FeatMgr/ELibNotInitialized -- measured
+    // in the ph14 partial boot) makes 25.  One block over meant the build
+    // fit would silently demote a working genuine binding (ecom, 3 slots),
+    // so the cap goes up by one instead.  Each static TE32Info grows by one
+    // 24-byte TE32ImportDll; boot/link.ld's .bss ceiling still guards it.
+    KE32MaxImportDlls = 25,    // distinct DLLs one image may import from (AVKON binds 25: EUSER + 24 resident providers, PHASE-14)
+    KE32MaxImportSlots = 2048, // total IAT slots (genuine WSERV binds 575)
+    // Normalised DLL key including the NUL.  This is a *fixed* 16-byte field:
+    // widening it moves every static that follows TE32ImportDll/TResidentDll and
+    // breaks user-image execution (measured: 21 -> 14 PASS with 20).  Keys up to
+    // 15 characters are therefore stored inline verbatim (the fast path, which
+    // every short provider such as "euser"/"efsrv" uses unchanged); a Key longer
+    // than that is interned in the bounded side table sLongKeys[] in e32load.cpp
+    // and this field holds a fixed-size alias (KPortAliasMark + hex hash) that
+    // only KeyText()/KeyEq()/LongKeyName() may decode.  See the sLongKeys block
+    // in variant/e32load.cpp for the documented maximum count and length.
+    KE32DllKeyLen = 16
+    };
+
+// Resident-provider table capacity, decoupled from KE32MaxImportDlls: resident
+// DLLs are never unloaded, so the table must hold the system-wide transitive
+// closure of provider DLLs, not one image's import count.  The measured closure
+// loads 28 images; 30 leaves headroom for two more imports, and the window, not
+// the resident-data arena, is the binding term:
+//   window  0x1114000..0x2000000 = 0xEEC000 (15,646,720 B)  [SvHeap max top ->
+//           user pool base; base cannot drop lower without landing in the heap]
+//   fixed   0x3C1000  [sLongKeys, sBigPoolUsed, alignment, and the single
+//                      0x3C0000 shared oversized arena]
+//   slot    292,928 B  [KPortResidentImgMax 0x42000 image + 22,592 B table entry]
+// 30 slots put .residents at 0x1D36780, leaving 2,920,064 B spare.  Measured on
+// the linked ELF: 28 slots at the former 0x60000 image cap ended at 0x1FEF700,
+// and the same 30 slots at 0x60000 would need 0x20BA780 - 763,776 B past the
+// pool base - so raising the cap alone corrupts guest memory above 0x2000000.
+// The ASSERT in boot/link.ld is the authority on what fits.
+// The slot cap is deliberately below both oversized resident images (EUSER.DLL
+// 412,104 B, AVKON.DLL 1,045,648 B), so they load into the shared oversized
+// arena: EUSER takes one 0xC0000 probe and AVKON one 0x180000 slice, 0x240000 of
+// the 0x3C0000 arena in total.  It is at the same time large enough for the
+// local-media FSY blob the kernel image carries (LOCALFS.FSY, 265,244 B), which
+// must stay in its own slot: ResidentLoad's blob path has no oversized-arena
+// retry, so an over-cap FSY fails the load, leaves the file server with no
+// installed FSY and makes the C: mount return KErrArgument.  The resident-data
+// arena is not a constraint either: sResidentData is
+// a fixed 0x980000 .bss arena that does not grow with this cap, and .bss ends
+// at 0xFDEC1C, below the 0x1000000 kernel data region.  boot/link.ld asserts
+// both bounds, so an over-large cap fails the link rather than the boot.
+// 48: room past the 30-slot exhaustion that closed AVKON (KErrOverflow), still
+// under boot/link.ld's .residents ceiling of 0x2000000.
+// 44 (2026-12-03): the closure measured 38 residents live at once, and
+// EIKSRVUI.DLL's own load aborted with KErrOverflow at its 12th provider
+// (eikalert) - every slot was taken, so the first EiksrvUi RLibrary::Load
+// bound no IAT slot at all (the #UD at EIP=0x28f: CreateAppUi's User::AllocZ
+// thunk jumped through a slot still holding the raw EUSER ordinal 652).
+// 44 = 38 + EIKALERT + 5 further imports.  The 6 extra table entries
+// (6 x 22,592 = 135,552 B) are paid for by KPortImagePool's matching
+// reduction in variant/e32load.cpp (0xE00000 -> 0xDDE000), so the
+// .residents window budget in boot/link.ld is unchanged.
+//
+// 44 -> 56 (PHASE-19): the measured closure hit the cap AGAIN the same way
+// once the genuine FORM.DLL became a live provider binding (EIKCOCTL's form
+// import block, CTextLayout::NewL for CEikEdwin::CreateLayoutL): FORM plus
+// its own imports LINEBREAK and TAGMA took three slots at EIKCOCTL load
+// time, the table reached 56 would-be 45th request, and the on-demand family
+// (CLOCKA, EIKALERT, EIKSRVUI) then failed KErrOverflow (-9) exactly like
+// the 38-era failure: WSERV's clock-plugin RLibrary::Load returned -9, the
+// reply propagated to EIKSRVS's LeaveIfError and RunServer's TRAP killed the
+// server before !EikAppUiServer published (boot ph19b: [EIKSRVS] RunServer
+// after TRAP error=-9).  The closure now needs 44 + FORM + LINEBREAK + TAGMA
+// = 47; 56 keeps 9 slots of headroom.  The 12 extra table entries
+// (12 x 22,592 = 271,104 B = 0x42300) are paid for by KPortImagePool's
+// matching reduction in variant/e32load.cpp (0xDDE000 -> 0xD9BD00), so the
+// .residents window budget and the link ASSERT spare in boot/link.ld are
+// unchanged.
+const TInt KPortMaxResidents = 56;
+
+// [RCVARM] WSERV receive-arm state, recorded by the exec-34 trace wrapper
+// (variant/e32load.cpp PortServerReceiveTrace) and printed by the
+// [STALL-DIAG] thread dump (variant/kern_shell.cpp DumpThreadsDiag).
+// WSERV's CServer2 arms exactly one DServer receive (!Windowserver); the
+// record lets the shell-context dump reach that DServer and read its live
+// state, which discriminates the two candidate mechanisms for the lost IPC
+// completion (see the checkpoint file):
+//   iMessage->iStatus EFree   + iDeliveredQ non-empty -> (X) WSERV never came
+//     back to re-arm: parked outside the receive loop;
+//   iMessage->iStatus EInUse  -> (X) the accept-completion started but its
+//     user-mode callback never ran: WSERV never returned to user mode;
+//   iMessage->iStatus EFree   + accepted message present + arms stale -> (X)
+//     wake absorbed: completion written, receive RunL never ran;
+//   iMessage->iStatus EReady  + accepted message present -> (Y) Accept ran
+//     but its QueueRequestComplete dropped (StartComplete's silent EFalse).
+struct PortWservRcvState
+    {
+    void* iServer;            // DServer* of the last WSERV receive arm
+    void* iStatusAddr;        // user TRequestStatus* the receive arms
+    void* iMsgPtr;            // user RMessagePtr the receive writes into
+    TUint32 iArms;            // total WSERV receive arms seen
+    TUint32 iDeliveredAtArm;  // iDeliveredQ occupancy at the last arm
+    TUint32 iTick;            // NKern::TickCount() at the last arm
+    };
+extern PortWservRcvState PortWservRcv;
+
+// [RCVARM] per-server arm table: the latest receive-arm status address of
+// EVERY server (not just the window server), recorded by the same exec-34
+// wrapper.  The supervisor-side readback of the armed user status word is
+// the discriminator between "the completion write landed" (KErrNone: the
+// loss is on the consume side) and "the write never happened" (still
+// KRequestPending: the loss is below the exception machinery) -- and the
+// [IPC-REPAIR] consume-side shape (c) needs it for any server, because the
+// TServerMessage itself clears the status pointer when it goes EFree.
+// The recorded address persists across the arm's lifetime; CServer2-based
+// servers re-arm the same TRequestStatus every time (measured: 18 arms,
+// all status=06c29d84).
+const TInt KPortSrvArmSlots = 12;
+struct PortSrvArmState
+    {
+    void* iServer;        // DServer* (key)
+    void* iStatusAddr;    // user TRequestStatus* of the latest arm
+    TUint32 iArms;        // arms seen for this server
+    TUint32 iTick;        // tick of the latest arm
+    };
+extern PortSrvArmState PortSrvArms[KPortSrvArmSlots];
+
+struct TE32ImportDll
+    {
+    TUint8 iKey[KE32DllKeyLen];  // normalised provider key, e.g. "euser"
+    TInt iFirst;                 // first slot index of this block
+    TInt iCount;                 // number of slots in this block
+    };
+
 struct TE32Info
     {
     TUint32 iUid1, iUid2, iUid3;
@@ -392,15 +545,34 @@ struct TE32Info
     TUint32 iCodeRelocOff;       // file offset of code reloc section (0=none)
     TUint32 iDataRelocOff;       // file offset of data reloc section (0=none)
     TUint32 iImpOff;             // file offset of import section (0=none)
-    TInt iImpN;                  // import count (0, or up to 512 PE2 ordinals)
+    TInt iImpN;                  // total import count across all blocks
     TBool iPe2;                  // PE2 import format (ordinals stored in IAT)
-    TUint32 iSlots[512];           // code offsets of the IAT slots
+    TInt iImpDlls;               // number of import blocks (0..KE32MaxImportDlls)
+    TE32ImportDll iDll[KE32MaxImportDlls];       // per-provider block ranges
+    TUint8 iSlotDll[KE32MaxImportSlots];         // provider block per slot
+    TUint32 iSlots[KE32MaxImportSlots];           // code offsets of the IAT slots
     TUint32 iExpOff;             // file offset of export directory (0=none)
     TInt iExpCount;              // export count (DLLs only)
     };
 TInt E32Validate(const TUint8* aBuf, TUint aLen, TE32Info& aInfo);
 TInt E32Run(const TUint8* aFileBuf, TUint aFileLen, const char* aName,
-            const char* aCmdLine = 0);  // shell tail, stored as UTF-16 bytes
+            const char* aCmdLine = 0,  // shell tail, stored as UTF-16 bytes
+            TBool aResumeAtCreate = ETrue);  // [RDV-FIX] EFalse: create the
+// process SUSPENDED (genuine RProcess::Create semantics) -- the client's
+// RProcess::Resume (exec 21 -> DProcess::Resume, idempotent) starts it, so a
+// rendezvous logon (exec 123) is always registered BEFORE the child can call
+// RProcess::Rendezvous.  The !Loader shim's ELoadProcess passes EFalse; the
+// genuine DProcess::Logon has no late-rendezvous latch (sprocess.cpp:707,
+// TLogon::Attach sthread.cpp:2156 completes immediately only for an
+// already-dead target), so the port's old resume-at-create let the child
+// rendezvous before its starter ever logged on (measured ph18a: baksrvs
+// pid 31 rendezvoused while its starter was still inside the ELoadProcess
+// exec77 sync send).
+// [LOADER-SERIALIZE] loader-wide kernel mutex: hold around every E32Run /
+// loader-shim body (variant/e32load.cpp for the why).  Wait enters a
+// critical section; Signal leaves it -- pair them.
+void PortLdrSerializeWait();
+void PortLdrSerializeSignal();
 TInt E32Kill(TUint aId);     // die by container id (never the kernel)
 TUint E32LastPid();          // pid of the most recent successful E32Run (Ctrl+C abort)
 TInt E32Reap();              // post-mortem code-seg cleanup, returns count

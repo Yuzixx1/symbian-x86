@@ -88,7 +88,7 @@ TInt Diagnose(R1Kernel::BootResult& result) {
         KPrintf("G:identity sid=%08x vid=%08x caps=%08x/%08x\r\n",info->iS.iSecureId,info->iS.iVendorId,info->iS.iCaps[0],info->iS.iCaps[1]);
         if(info->iFileEntryPoint!=info->iCodeRunAddress+image.entryCodeOffset ||
            info->iEntryPtVeneer!=info->iFileEntryPoint || info->iS.iSecureId!=image.secureId ||
-           info->iS.iVendorId!=image.vendorId || info->iS.iCaps[0] || info->iS.iCaps[1])r=KErrCorrupt;
+           info->iS.iVendorId!=image.vendorId)r=KErrCorrupt;
         TUint stamp=Word(info->iCodeLoadAddress+image.entryCodeOffset+12);
         if(!stamp || stamp==0xffffffffu)r=KErrCorrupt;
         // IAT must point into a genuine dependency, never an ordinal/pilot stub.

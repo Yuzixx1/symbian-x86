@@ -1379,6 +1379,21 @@ static TBool IsGraphicsImage(const char* aName)
     static const char* const kGraphics[] = {
         "DESKTOP", "GUISHELL", "GUIMENU", "GUIHELLO", "BREAKOUT", "SAVER",
         "DTCALC", "DTEDIT", "WSDL",
+        // GUIFIXTURE is the genuine-API first-window test fixture: it draws a
+        // deterministic four-colour patch through CWsScreenDevice/BITGDI, so
+        // it needs the same lazy VBE switch as the other graphical images.
+        "GUIFIXTURE",
+        // BCTESTPANE is a genuine S60 5th-edition AvKon app: it constructs a
+        // status pane and CBA through EIKCORE/AVKON onto CWsScreenDevice.
+        "BCTESTPANE",
+        // WSRECT is the ph26 WSERV de-risking probe: it draws one solid
+        // magenta rectangle through a genuine WSERV window (CWindowGc::
+        // DrawRect) and parks, so the LFB mirror must be muted for its
+        // markers too, exactly like the other graphical images.
+        "WSRECT",
+        // PLASMASHELL is the genuine-API KDE-like desktop: it renders a full
+        // 1024x768 scene through CFbsScreenDevice/BITGDI into the VBE LFB.
+        "PLASMASHELL",
         // DOOM.E32 renders full-screen via the LFB and floods the console
         // with engine printf/DebugPrint during startup. Without this the
         // LFB mirror scrolls text over the game and flickers. DOOM is a
@@ -1523,7 +1538,12 @@ static void RunImage(const char* aName, const char* aTail)
         sMirrorShellPid = (self && self->iOwningProcess)
                         ? (TUint)self->iOwningProcess->iId : 0u;
         }
+    // [LOADER-SERIALIZE] The shell's typed launch shares ResidentLoad's
+    // single-threaded statics with every other loader entry (the !Loader
+    // shim's on-demand ELoadProcess above all -- see variant/e32load.cpp).
+    PortLdrSerializeWait();
     TInt rr = E32Run(eBuf, got, inner, aTail);
+    PortLdrSerializeSignal();
     if (rr == KErrNone)
         {
         sForegroundPid = E32LastPid();
@@ -1589,6 +1609,682 @@ static void NicArpTest(TInt aCount)
         }
     KPrintf("nic arp: RESULT %s (%d/%d ARP replies)\r\n",
         passed == aCount ? "PASS" : "FAIL", passed, aCount);
+    }
+
+// [STALL-DIAG] Full thread-state dump: state + wait objects + holder info
+// + raw clamped name.  Shared by the "threads" command and the automatic
+// wall-clock dumps in ShellMain (which capture the state even while a user
+// child leases the console, when the typed "threads" command cannot run).
+// It never calls DThread::FullName: FullName's AppendFullName FMWaits the
+// global DObject::Lock and its Append can overflow-panic while this
+// container mutex is held -- measured: every run that had EIKSRVS threads in
+// the container (stdplugin1, bafl1, rescap1) ended in FAULT: KERN 15
+// (EPanicWhileKernelLocked) exactly at the first EIKSRVS entry, the panic
+// path losing the original fault.  This walk reads the raw HBuf name itself,
+// clamped, and prints it LAST so a per-thread problem can never hide the
+// state fields.
+
+// [RCVARM]/[SRV-DIAG] Mirror of TServerMessage (kern_priv.h): the private
+// tail iMessagePtr/iMessageData follows the 16-byte TClientRequest base
+// (TUserModeCallback iNext/iFunc + iStatus/iResult); single inheritance, no
+// vtable, so the base sits at offset 0 and the mirror cast is exact -- the
+// typedef below guards the layout at compile time (no static_assert in this
+// -std).
+struct PortSrvMsgMirror
+    {
+    TUserModeCallback* volatile iNext;
+    TUserModeCallbackFunc iFunc;
+    T_UintPtr iStatus;
+    TInt iResult;
+    TAny* iMessagePtr;
+    RMessageK* iMessageData;
+    };
+typedef char PortSrvMsgMirrorSizeCheck[
+    sizeof(PortSrvMsgMirror) == sizeof(TServerMessage) ? 1 : -1];
+
+// Decode a TClientRequest::iStatus word into its state name.
+static const char* PortClientReqState(TUint32 aStatus)
+    {
+    switch (aStatus & (KClientRequestFlagClosing | KClientRequestFlagInUse))
+        {
+    case 0: return aStatus ? "EREADY" : "EFREE";
+    case KClientRequestFlagInUse: return "EINUSE";
+    case KClientRequestFlagClosing | KClientRequestFlagInUse:
+        return "ECLOSING";
+    default: return "EBAD";
+        }
+    }
+
+// Supervisor-mode read of a 4-byte user word, made safe by checking the
+// shared page table first (mmu/pd.cpp pattern): all process PDs point at the
+// same shared 4K PTs, so another process's user page is readable from the
+// shell thread exactly when its PTE is present.  Returns EFalse when the
+// page is not present, so a diagnostic can never fault the shell thread.
+extern "C" TUint32 qemu_page_tables[32 * 1024];
+static TBool PortUserRead32(TUint aAddr, TUint32* aOut)
+    {
+    if (aAddr & 3u)
+        return EFalse;
+    TUint pdi = aAddr >> 22;
+    if (pdi >= 32u)   // outside the shared-PT window: do not touch
+        return EFalse;
+    TUint pti = (aAddr >> 12) & 1023u;
+    if (!(qemu_page_tables[pdi * 1024u + pti] & 1u))
+        return EFalse;
+    *aOut = *(volatile TUint32*)aAddr;
+    return ETrue;
+    }
+
+// [RCVARM] Latest receive-arm user status address recorded for a server
+// (variant/e32load.cpp exec-34 wrapper writes the PortSrvArms table).
+// Needed because TServerMessage clears its own status pointer when it
+// goes EFree, and the consume-side wedge shape (c) is exactly EFree.
+static void* PortSrvArmStatusAddr(DServer* aSrv)
+    {
+    for (TInt i = 0; i < KPortSrvArmSlots; ++i)
+        if (PortSrvArms[i].iServer == (void*)aSrv)
+            return PortSrvArms[i].iStatusAddr;
+    return 0;
+    }
+
+// Decode an RMessageK::iServerLink.iNext word into its message state
+// (kern_priv.h inlines: 0 free, 1 completing, 2 initialising, &3==3
+// accepted, other nonzero delivered).
+static const char* PortMsgLinkState(TAny* aNext)
+    {
+    TLinAddr n = (TLinAddr)aNext;
+    if (!n) return "FREE";
+    if (n == 1) return "COMPLETING";
+    if (n == 2) return "INITIALISING";
+    if ((n & 3) == 3) return "ACCEPTED";
+    return "DELIVERED";
+    }
+
+// Count a server's delivered-but-unaccepted backlog (bounded walk), and
+// optionally print the first entries.  Returns the count found (cap aCap).
+static TUint PortSrvDeliveredQ(DServer* aSrv, TInt aPrintCount)
+    {
+    TUint dq = 0;
+    SDblQueLink* anchor = (SDblQueLink*)&aSrv->iDeliveredQ;
+    for (SDblQueLink* l = aSrv->iDeliveredQ.First();
+         l != anchor && dq < 8; l = l->iNext, ++dq)
+        {
+        RMessageK* msg = _LOFF(l, RMessageK, iServerLink);
+        if ((TInt)dq < aPrintCount)
+            KPrintf("[SRV-DIAG]   dq[%u] msg=%08x fn=%d client tid=%u "
+                    "type=%u\r\n",
+                    dq, (TUint)(TLinAddr)msg, msg->iFunction,
+                    msg->iClient ? msg->iClient->iId : 0,
+                    (TUint)msg->iMsgType);
+        }
+    return dq;
+    }
+
+// One server's receive state as one or two serial lines.  aTag selects the
+// marker ("WSERV recv" for the [RCVARM]-recorded window server, "SRV" for
+// the generic walk).
+static void PortDumpServerRecv(DServer* aSrv, const char* aTag)
+    {
+    PortSrvMsgMirror* m = (PortSrvMsgMirror*)aSrv->iMessage;
+    TUint32 st = (TUint32)m->iStatus;
+    DThread* owner = aSrv->iOwningThread;
+    // Clamped server name (DObject::iName HBuf, same rule as the thread
+    // walk: never call FullName).
+    char name[40];
+    TInt nlen = 0;
+    if (aSrv->iName)
+        {
+        nlen = aSrv->iName->Length();
+        if (nlen < 0) nlen = 0;
+        if (nlen > 39) nlen = 39;
+        const TUint8* np = aSrv->iName->Ptr();
+        for (TInt i = 0; i < nlen; ++i)
+            name[i] = (char)(np[i] & 0x7F);
+        }
+    name[nlen] = 0;
+    KPrintf("[%s] srv=%08x name=<%s> owner tid=%u status=%08x state=%s "
+            "result=%d\r\n",
+            aTag, (TUint)(TLinAddr)aSrv, name,
+            owner ? owner->iId : 0, st, PortClientReqState(st), m->iResult);
+    // The armed user TRequestStatus value: the supervisor read settles
+    // whether the accept-completion's user write landed (KErrNone) or never
+    // did (KRequestPending) -- the discriminator between a wake absorbed by
+    // a nested wait and a silently failed completion write.
+    if (st & ~(KClientRequestFlagClosing | KClientRequestFlagInUse))
+        {
+        TUint32 uv = 0;
+        if (PortUserRead32(st & ~3u, &uv))
+            KPrintf("[%s]   user *status=%d (0x%08x)\r\n", aTag,
+                    (TInt)uv, uv);
+        else
+            KPrintf("[%s]   user *status=<page not present>\r\n", aTag);
+        }
+    if (m->iMessageData)
+        {
+        RMessageK* msg = m->iMessageData;
+        KPrintf("[%s]   accepted msg=%08x fn=%d client tid=%u type=%u\r\n",
+                aTag, (TUint)(TLinAddr)msg, msg->iFunction,
+                msg->iClient ? msg->iClient->iId : 0,
+                (TUint)msg->iMsgType);
+        }
+    TUint dq = PortSrvDeliveredQ(aSrv, 2);
+    if (dq)
+        KPrintf("[%s]   dqCount=%u (cap 8)\r\n", aTag, dq);
+    }
+
+// Consume-side wedge shape (c), the shape MEASURED in the disc1 boot: the
+// TServerMessage is EFree (the accept-completion's user-mode callback ran
+// in the server thread's context: MakeFree AND the KErrNone write into
+// the armed user status word both executed -- the supervisor-side
+// readback of the recorded arm address reads KErrNone, MEASURED), yet the
+// accepted message is still IN FLIGHT server-side (IsAccepted: a
+// dispatched message would be COMPLETING during ServiceL and FREE after
+// it) and the owner thread sits parked on its own request semaphore with
+// no queued signal.  In healthy flow the scheduler scan dispatches the
+// completed receive within one scheduling slice, so these conditions can
+// never coexist stably: the wake that should have returned the thread
+// into the scheduler's User::WaitForAnyRequest was consumed or lost.
+// Repair: NKern::ThreadRequestSignal(owner) -- the scan then finds the
+// completed receive and dispatches it.  If the owner is instead parked
+// inside a specific User::WaitForRequest(statusX) (the absorb), the
+// signal is consumed harmlessly by that loop and the shape persists; the
+// [WEDGE-CTX] dump in DumpThreadsDiag names statusX either way.
+static TBool PortSrvConsumeWedge(DServer* aSrv, RMessageK** aAcc,
+                                void** aStatusAddr, TUint32* aUserVal)
+    {
+    PortSrvMsgMirror* m = (PortSrvMsgMirror*)aSrv->iMessage;
+    TUint32 st = (TUint32)m->iStatus;
+    if (st & (KClientRequestFlagClosing | KClientRequestFlagInUse))
+        return EFalse;                       // not EFree
+    RMessageK* acc = m->iMessageData;
+    if (!acc || (((TLinAddr)acc->iServerLink.iNext) & 3) != 3)
+        return EFalse;                       // no in-flight accepted message
+    DThread* owner = aSrv->iOwningThread;
+    if (!owner ||
+        owner->iNThread.iNState != NThreadBase::EWaitFastSemaphore ||
+        owner->iNThread.iWaitObj != &owner->iNThread.iRequestSemaphore ||
+        owner->iNThread.iRequestSemaphore.iCount >= 0)
+        return EFalse;                       // not parked with a drained semaphore
+    void* sa = PortSrvArmStatusAddr(aSrv);
+    TUint32 uv = 0;
+    if (!sa || !PortUserRead32((TUint)(TLinAddr)sa, &uv) ||
+        (TInt)uv == KRequestPending)
+        return EFalse;                       // armed status word not completed
+    if (aAcc) *aAcc = acc;
+    if (aStatusAddr) *aStatusAddr = sa;
+    if (aUserVal) *aUserVal = uv;
+    return ETrue;
+    }
+
+// [WEDGE-CTX] Supervisor-side dump of a parked thread's user-mode return
+// context.  Locates the innermost ring-3 frame the CPU pushed on the
+// supervisor stack when the thread entered its current kernel wait (the
+// fast-exec int 0x22 frame: [k]=user EIP, +4=CS, +8=EFLAGS, +12=user ESP,
+// +16=SS), then prints the user EIP/ESP and a bounded window of user
+// stack words.  Every word -- kernel stack and user stack alike -- is
+// read through the PTE-present guard, so the diagnostic can never fault
+// the shell thread.  The user words identify the wait's CALLER (return
+// addresses into EUSER.DLL: User::WaitForRequest's loop vs
+// CActiveScheduler::DoRunL's scan) and the TRequestStatus the wait is
+// watching: the discriminating evidence for the consume-side wedge (a
+// specific wait absorbing the scheduler's wake vs a lost wake).
+static void PortDumpWedgeCtx(DThread* t)
+    {
+    TUint ssp = (TUint)(TLinAddr)t->iNThread.iSavedSP;
+    if (ssp < 0x100000 || ssp >= 0x80000000)
+        {
+        KPrintf("[WEDGE-CTX] tid=%u savedSP=%08x outside kernel range\r\n",
+                t->iId, ssp);
+        return;
+        }
+    TUint frame = 0;
+    for (TUint k = ssp; k < ssp + 0x400 && !frame; k += 4)
+        {
+        TUint32 eip, cs, fl, usp, ss;
+        if (!PortUserRead32(k, &eip) || !PortUserRead32(k + 4, &cs) ||
+            !PortUserRead32(k + 8, &fl) || !PortUserRead32(k + 12, &usp) ||
+            !PortUserRead32(k + 16, &ss))
+            break;                    // unmapped supervisor word: stop walk
+        if ((cs & 3) == 3 && (ss & 3) == 3 && (fl & 0x200) &&
+            eip > 0x10000 && eip < 0x80000000 &&
+            usp > 0x10000 && usp < 0x80000000 && !(usp & 3))
+            frame = k;
+        }
+    if (!frame)
+        {
+        KPrintf("[WEDGE-CTX] tid=%u savedSP=%08x: no user frame within "
+                "+0x400\r\n", t->iId, ssp);
+        return;
+        }
+    TUint32 eip = 0, usp = 0;
+    PortUserRead32(frame, &eip);
+    PortUserRead32(frame + 12, &usp);
+    KPrintf("[WEDGE-CTX] tid=%u user EIP=%08x user ESP=%08x "
+            "(frame kssp+%x)\r\n", t->iId, eip, usp, frame - ssp);
+    for (TInt i = 0; i < 24; ++i)
+        {
+        TUint32 w;
+        if (!PortUserRead32(usp + 4 * i, &w))
+            {
+            KPrintf("[WEDGE-CTX]   esp+%02x <unmapped>\r\n", 4 * i);
+            break;
+            }
+        KPrintf("[WEDGE-CTX]   esp+%02x %08x\r\n", 4 * i, w);
+        }
+    }
+
+static void DumpThreadsDiag()
+    {
+    DObjectCon* c = K::Containers[EThread];
+    c->Wait();
+    TInt n = c->Count();
+    KPrintf("%d threads:\r\n", n);
+    for (TInt i = 0; i < n; ++i)
+        {
+        DThread* t = (DThread*)(*c)[i];
+        const char* st = "?";
+        switch (t->iNThread.iNState)
+            {
+        case NThreadBase::EReady: st = "READY"; break;
+        case NThreadBase::ESuspended: st = "SUSP"; break;
+        case NThreadBase::EWaitFastSemaphore: st = "WSEM"; break;
+        case NThreadBase::ESleep: st = "SLEEP"; break;
+        case NThreadBase::EBlocked: st = "BLOCK"; break;
+        case NThreadBase::EDead: st = "DEAD"; break;
+        case NThreadBase::EWaitDfc: st = "DFC"; break;
+            }
+        const char* ms = "?";
+        switch (t->iWaitLink.iSpare1)      // DThread::iMState
+            {
+        case DThread::ECreated: ms = "CR"; break;
+        case DThread::EDead: ms = "D"; break;
+        case DThread::EReady: ms = "R"; break;
+        case DThread::EWaitSemaphore: ms = "WSEM"; break;
+        case DThread::EWaitSemaphoreSuspended: ms = "WSEMS"; break;
+        case DThread::EWaitMutex: ms = "WMUX"; break;
+        case DThread::EWaitMutexSuspended: ms = "WMUXS"; break;
+        case DThread::EHoldMutexPending: ms = "HMUXP"; break;
+        case DThread::EWaitCondVar: ms = "WCV"; break;
+        case DThread::EWaitCondVarSuspended: ms = "WCVS"; break;
+            }
+        TInt owner = t->iOwningProcess ? (TInt)t->iOwningProcess->iId : -1;
+        // Nanokernel wait object: for WSEM this is the fast semaphore
+        // being waited.  A thread blocked in User::WaitForRequest waits
+        // on its own request semaphore -- flag that directly.
+        TUint nwobj = (TUint)t->iNThread.iWaitObj;
+        TBool reqWait = (nwobj == (TUint)&t->iNThread.iRequestSemaphore);
+        KPrintf("  [%d] tid=%u pri=%d %s m=%s cs=%d "
+                "nwait=%08x%s reqcnt=%d hfm=%08x exit=%d owner=%d",
+                i, t->iId, (TInt)t->iNThread.iPriority, st, ms,
+                t->iNThread.iCsCount, nwobj,
+                reqWait ? " (User::WaitForRequest)" : "",
+                t->iNThread.iRequestSemaphore.iCount,
+                (TUint)t->iNThread.iHeldFastMutex, t->iExitReason, owner);
+        // [WEDGE-CTX] An in-flight dedicated sync message on a request-
+        // parked thread: a specific User::WaitForRequest on this reply is
+        // the first candidate for the absorb that eats the scheduler's
+        // wake (the prebuilt EUSER waits sync sends user-side,
+        // us_mes.cpp:80-82).  Printed only when in flight (rare).
+        if (reqWait)
+            {
+            RMessageK* sm = t->iSyncMsgPtr;
+            if (sm && sm->iServerLink.iNext)
+                {
+                char sn[40];
+                TInt snl = 0;
+                DServer* ssrv = (sm->iSession && sm->iSession->iServer)
+                    ? sm->iSession->iServer : 0;
+                if (ssrv && ssrv->iName)
+                    {
+                    snl = ssrv->iName->Length();
+                    if (snl < 0) snl = 0;
+                    if (snl > 39) snl = 39;
+                    const TUint8* np = ssrv->iName->Ptr();
+                    for (TInt k = 0; k < snl; ++k)
+                        sn[k] = (char)(np[k] & 0x7F);
+                    }
+                sn[snl] = 0;
+                KPrintf("  [%d] syncmsg=%08x state=%s fn=%d srv=<%s>"
+                        "\r\n",
+                        i, (TUint)(TLinAddr)sm,
+                        PortMsgLinkState(sm->iServerLink.iNext),
+                        sm->iFunction, sn);
+                }
+            }
+        // DThread-level wait object: DMutex / DSemaphore / DCondVar the
+        // thread is blocked on.  Name + (for a mutex) the owning thread.
+        DObject* wobj = (DObject*)t->iWaitObj;
+        if (wobj && t->iWaitLink.iSpare1 != DThread::ECreated &&
+            t->iWaitLink.iSpare1 != DThread::EReady &&
+            t->iWaitLink.iSpare1 != DThread::EDead)
+            {
+            TInt wlen = wobj->iName ? wobj->iName->Length() : -1;
+            if (wlen >= 0 && wlen <= 256 && wobj->iName)
+                {
+                char wn[40];
+                const TUint8* wp = wobj->iName->Ptr();
+                TInt k = 0;
+                for (; k < wlen && k < 39; ++k)
+                    wn[k] = (char)(wp[k] & 0x7F);
+                wn[k] = 0;
+                KPrintf(" waitobj=%08x wname=<%s> wlen=%d",
+                    (TUint)wobj, wn, wlen);
+                }
+            else
+                KPrintf(" waitobj=%08x wname=<len %d?>",
+                    (TUint)wobj, wlen);
+            if (t->iWaitLink.iSpare1 == DThread::EWaitMutex ||
+                t->iWaitLink.iSpare1 == DThread::EWaitMutexSuspended)
+                {
+                // DMutex::iCleanup.iThread = current holder
+                DMutex* m = (DMutex*)wobj;
+                DThread* h = m->iCleanup.iThread;
+                if (h)
+                    KPrintf(" muxholder=tid%u pri=%d cs=%d alive=%d",
+                        h->iId, (TInt)h->iNThread.iPriority,
+                        h->iNThread.iCsCount,
+                        h->iNThread.iNState != NThreadBase::EDead);
+                else
+                    KPrintf(" muxholder=<none>");
+                }
+            }
+        // Raw short name, clamped; printed last (see comment above).
+        if (t->iName)
+            {
+            TInt nlen = t->iName->Length();
+            if (nlen >= 0 && nlen <= 256)
+                {
+                char narrow[40];
+                const TUint8* np = t->iName->Ptr();
+                TInt k = 0;
+                for (; k < nlen && k < 39; ++k)
+                    narrow[k] = (char)(np[k] & 0x7F);
+                narrow[k] = 0;
+                KPrintf(" name=<%s> namelen=%d\r\n", narrow, nlen);
+                }
+            else
+                KPrintf(" name=<len %d?>\r\n", nlen);
+            }
+        else
+            KPrintf(" name=<null>\r\n");
+        }
+    c->Signal();
+
+    // [STALL-DIAG] WSERV receive state, recorded by the exec-34 [RCVARM]
+    // wrapper (variant/e32load.cpp).  Reads the live DServer through the
+    // recorded pointer; the TServerMessage state separates the two lost-
+    // completion candidates (full decoding table in the [RCVARM] block
+    // comment there):
+    //   EFree   + deliveredQ backlog        -> (X) WSERV parked outside the
+    //                                        receive loop, never re-armed
+    //   EInUse                             -> (X) accept-completion started,
+    //                                        its user-mode callback never ran
+    //   EFree   + accepted msg, arms stale  -> (X) wake absorbed: completion
+    //                                        written, receive RunL never ran
+    //   EReady  + accepted msg              -> (Y) Accept ran but its
+    //                                        QueueRequestComplete dropped in
+    //                                        the kernel (StartComplete EFalse)
+    if (PortWservRcv.iServer)
+        {
+        DServer* srv = (DServer*)PortWservRcv.iServer;
+        KPrintf("[STALL-DIAG] WSERV recv: arms=%u tick=%u now=%u\r\n",
+                PortWservRcv.iArms, PortWservRcv.iTick,
+                (TUint)NKern::TickCount());
+        KPrintf("[STALL-DIAG]   arm: statusaddr=%08x msgptr=%08x "
+                "dqAtArm=%u\r\n",
+                (TUint)(TLinAddr)PortWservRcv.iStatusAddr,
+                (TUint)(TLinAddr)PortWservRcv.iMsgPtr,
+                PortWservRcv.iDeliveredAtArm);
+        // THE discriminator, read UNCONDITIONALLY (PortDumpServerRecv's
+        // read of the armed status is gated on the arm still being EReady,
+        // which is exactly the gap that hid the answer: at the wedge the
+        // arm is EFree, but the recorded user TRequestStatus* persists):
+        //   KErrNone        -> (i) the accept-completion's user write landed;
+        //                      the loss is on the prebuilt EUSER consume
+        //                      side (scheduler scan skipped the completion).
+        //   KRequestPending -> (ii) the write was swallowed below the port
+        //                      exception machinery (#PF inside the magic
+        //                      write helper, lost by the port's vector).
+        {
+        TUint32 uv = 0;
+        if (PortUserRead32((TUint)(TLinAddr)PortWservRcv.iStatusAddr, &uv))
+            {
+            // Interpretation is STATE-dependent: at a wedge the arm is
+            // EFree (the accept-completion ran), so the word's content is
+            // the (i)/(ii) discriminator; while the arm is EReady the
+            // word legitimately reads KRequestPending (armed and waiting).
+            PortSrvMsgMirror* wm = (PortSrvMsgMirror*)srv->iMessage;
+            const char* read = "";
+            if (!(wm->iStatus &
+                  (KClientRequestFlagClosing | KClientRequestFlagInUse)))
+                read = ((TInt)uv == KRequestPending)
+                    ? " =KRequestPending+EFREE -> (ii) write swallowed"
+                    : " completed+EFREE -> (i) write landed (consume-side wedge)";
+            else if ((TInt)uv == KRequestPending)
+                read = " =KRequestPending+EREADY -> armed, healthy";
+            KPrintf("[STALL-DIAG]   user *statusaddr=%d (0x%08x)%s\r\n",
+                    (TInt)uv, uv, read);
+            }
+        else
+            KPrintf("[STALL-DIAG]   user *statusaddr=<page not present>\r\n");
+        }
+        PortDumpServerRecv(srv, "WSERV recv");
+        }
+    else
+        KPrintf("[STALL-DIAG] WSERV recv: <no arm recorded yet>\r\n");
+
+    // [SRV-DIAG] Every server's receive state: the lost-completion chain
+    // regresses (WSERV nested-waits on a reply from a counterparty server
+    // which itself wedges one level deeper); the bottom of that chain is
+    // whichever OTHER server shows the broken state -- a message accepted
+    // with no completion (EReady + backlog, impossible in healthy flow since
+    // Deliver accepts while armed and Receive drains any backlog inside the
+    // same lock hold), or a completion started whose wake was lost (EInUse
+    // with the owner parked and no queued signal -- transient in healthy
+    // flow: signal, wake, callback, EFree all happen without parking).
+    {
+    DObjectCon* sc = K::Containers[EServer];
+    sc->Wait();
+    TInt sn = sc->Count();
+    KPrintf("%d servers:\r\n", sn);
+    DThread* wedgeOwners[4];
+    TInt nWedge = 0;
+    for (TInt i = 0; i < sn; ++i)
+        {
+        DServer* srv = (DServer*)(*sc)[i];
+        PortDumpServerRecv(srv, "SRV-DIAG");
+        RMessageK* acc = 0;
+        void* sa = 0;
+        TUint32 uv = 0;
+        if (nWedge < 4 && PortSrvConsumeWedge(srv, &acc, &sa, &uv))
+            {
+            KPrintf("[SRV-DIAG]   WEDGE(c) at dump: status word %d "
+                    "(0x%08x) at %08x COMPLETED, accepted msg=%08x fn=%d "
+                    "still undispatched -- owner ctx below\r\n",
+                    (TInt)uv, uv, (TUint)(TLinAddr)sa,
+                    (TUint)(TLinAddr)acc,
+                    acc ? acc->iFunction : -1);
+            wedgeOwners[nWedge++] = srv->iOwningThread;
+            }
+        }
+    sc->Signal();
+    for (TInt i = 0; i < nWedge; ++i)
+        if (wedgeOwners[i])
+            PortDumpWedgeCtx(wedgeOwners[i]);
+    }
+    }
+
+// [IPC-REPAIR] Lost-completion repair scan, run from ShellMain's poll loop.
+//
+// Background (all MEASURED in the rcv1 boot, see the checkpoint file): the
+// window server accepts a client message (TServerMessage::iMessageData set)
+// and the kernel-side completion machinery runs to the end -- the
+// user-mode callback executes in the server thread's context (TServerMessage
+// EFree, the accept's KErrNone written to the user TRequestStatus) -- yet
+// the server never dispatches the message and never re-arms its receive.
+// The server thread is instead parked in a NESTED User::WaitForRequest
+// (scenario X): it absorbed the accept's wake, re-checked the status it is
+// actually watching, still KRequestPending, and re-parked, so the completed
+// CServer2 receive active is never scanned.  A chain of these wedges
+// regresses (the nested wait is itself a sync request to a counterparty
+// server that never answered), and the BOTTOM of the chain is a completion
+// genuinely lost.  Two shapes are impossible in the healthy kernel flow and
+// identify that bottom:
+//
+//   (a) lost wake: TServerMessage EInUse (a completion started: its
+//       user-mode callback is queued) while the owning thread is parked on
+//       its own request semaphore with no pending signal (count < 0 =
+//       waiters only).  In healthy flow EInUse is transient: ThreadRequestSignal
+//       wakes the thread, the exit path runs the callbacks, EFree.  Parked
+//       with EInUse and a drained semaphore means the wake never arrived --
+//       "a wait that never wakes because the wrong thread owns the wake".
+//       Repair: NKern::ThreadRequestSignal(owner).  The thread then crosses
+//       to user mode, the pending callbacks run (the accept's status write
+//       included), and its scheduler dispatches the message, completing
+//       the client one level up.  A spurious signal on a healthy thread is
+//       harmless: User::WaitForRequest re-injects foreign signals via
+//       Exec::RequestSignal (us_exec.cpp:1180) and the scheduler just
+//       re-scans.
+//
+//   (b) dropped completion: TServerMessage EReady (an arm pending) while
+//       iDeliveredQ is non-empty.  Impossible in healthy flow: Deliver
+//       accepts while the receive is ready and Receive drains the backlog
+//       inside the same system-lock hold, so a ready receive and a backlog
+//       can never coexist -- this shape means Accept ran, the message was
+//       accepted (iMessageData set), and its QueueRequestComplete dropped
+//       silently (TClientRequest::StartComplete's unlogged EFalse,
+//       sutils.cpp), leaving the arm wedged.  Repair: re-drive exactly the
+//       completion Accept would have issued,
+//       Kern::QueueRequestComplete(owner, iMessage, KErrNone), which replays
+//       the whole pipeline including the TServerMessage callback's
+//       RMessageU2 write into the armed RMessagePtr.
+//
+//   (c) consumed accept-wake: TServerMessage EFree + an accepted message
+//       still in flight + the recorded arm's user status word reading
+//       COMPLETED + the owner parked with a drained request semaphore
+//       (PortSrvConsumeWedge above -- the disc1 MEASUREMENT: the kernel
+//       completion pipeline ran end to end including the user write, and
+//       the scheduler never acted on it).  Repair:
+//       NKern::ThreadRequestSignal(owner): the scan that follows finds
+//       the completed receive and dispatches the message.  A stray signal
+//       cannot panic the scheduler here -- the completed receive IS a
+//       ready active object, so EReqStrayEvent is impossible; and if the
+//       owner is parked in a specific User::WaitForRequest the loop
+//       consumes the signal without side effects and re-parks.
+//
+// Both repairs unblock the BOTTOM of the chain; the healthy machinery then
+// cascades the unblocking upward level by level.  The scan only ever fires
+// on the two broken shapes (a false positive on (a) costs one absorbed
+// spurious signal), is bounded in total repairs, and logs every action.
+// Returns the number of repairs applied this pass.
+static TInt IpcRepairScan()
+    {
+    struct SRepair
+        {
+        DThread* iOwner;
+        TServerMessage* iMsg;
+        TInt iShape;   // 1 = lost wake, 2 = dropped completion
+        RMessageK* iAccepted;
+        };
+    SRepair repairs[8];
+    TInt nRepairs = 0;
+    DObjectCon* sc = K::Containers[EServer];
+    sc->Wait();
+    TInt sn = sc->Count();
+    for (TInt i = 0; i < sn && nRepairs < 8; ++i)
+        {
+        DServer* srv = (DServer*)(*sc)[i];
+        DThread* owner = srv->iOwningThread;
+        PortSrvMsgMirror* m = (PortSrvMsgMirror*)srv->iMessage;
+        TUint32 st = (TUint32)m->iStatus;
+        TUint32 flags = st & (KClientRequestFlagClosing | KClientRequestFlagInUse);
+        TUint dq = PortSrvDeliveredQ(srv, 0);
+        if (flags == KClientRequestFlagInUse)
+            {
+            // (a) lost wake: completion started, owner parked with no
+            // pending signal.  Count < 0 means waiters with zero queued
+            // signals; a queued signal would make the thread READY, not
+            // parked, so a parked owner with count < 0 waits forever.
+            if (owner &&
+                owner->iNThread.iNState == NThreadBase::EWaitFastSemaphore &&
+                owner->iNThread.iWaitObj == &owner->iNThread.iRequestSemaphore &&
+                owner->iNThread.iRequestSemaphore.iCount < 0)
+                {
+                repairs[nRepairs].iOwner = owner;
+                repairs[nRepairs].iMsg = srv->iMessage;
+                repairs[nRepairs].iShape = 1;
+                repairs[nRepairs].iAccepted = m->iMessageData;
+                ++nRepairs;
+                }
+            }
+        else if (flags == 0 && st && dq)
+            {
+            // (b) dropped completion: ready arm + backlog cannot coexist.
+            if (owner)
+                {
+                repairs[nRepairs].iOwner = owner;
+                repairs[nRepairs].iMsg = srv->iMessage;
+                repairs[nRepairs].iShape = 2;
+                repairs[nRepairs].iAccepted = m->iMessageData;
+                ++nRepairs;
+                }
+            }
+        else if (flags == 0 && !st)
+            {
+            // (c) consumed/lost accept-wake (PortSrvConsumeWedge): the
+            // completion landed user-side but the scheduler never got
+            // the wake.
+            RMessageK* acc = 0;
+            void* sa = 0;
+            TUint32 uv = 0;
+            if (PortSrvConsumeWedge(srv, &acc, &sa, &uv))
+                {
+                repairs[nRepairs].iOwner = owner;
+                repairs[nRepairs].iMsg = srv->iMessage;
+                repairs[nRepairs].iShape = 3;
+                repairs[nRepairs].iAccepted = acc;
+                ++nRepairs;
+                }
+            }
+        }
+    sc->Signal();
+    if (!nRepairs)
+        return 0;
+    for (TInt i = 0; i < nRepairs; ++i)
+        {
+        SRepair& r = repairs[i];
+        if (r.iShape == 1)
+            {
+            KPrintf("[IPC-REPAIR] lost wake: re-signalling owner tid=%u "
+                    "(pending user-mode callback for msg=%08x fn=%d)\r\n",
+                    r.iOwner->iId, (TUint)(TLinAddr)r.iAccepted,
+                    r.iAccepted ? r.iAccepted->iFunction : -1);
+            NKern::ThreadRequestSignal(&r.iOwner->iNThread);
+            }
+        else if (r.iShape == 3)
+            {
+            KPrintf("[IPC-REPAIR] consumed accept-wake: re-signalling owner "
+                    "tid=%u (receive status word already completed, accepted "
+                    "msg=%08x fn=%d client tid=%u still undispatched)\r\n",
+                    r.iOwner->iId, (TUint)(TLinAddr)r.iAccepted,
+                    r.iAccepted ? r.iAccepted->iFunction : -1,
+                    r.iAccepted && r.iAccepted->iClient
+                        ? r.iAccepted->iClient->iId : 0);
+            NKern::ThreadRequestSignal(&r.iOwner->iNThread);
+            }
+        else
+            {
+            KPrintf("[IPC-REPAIR] dropped accept-completion: re-completing "
+                    "receive of owner tid=%u (accepted msg=%08x fn=%d "
+                    "client tid=%u)\r\n",
+                    r.iOwner->iId, (TUint)(TLinAddr)r.iAccepted,
+                    r.iAccepted ? r.iAccepted->iFunction : -1,
+                    r.iAccepted && r.iAccepted->iClient
+                        ? r.iAccepted->iClient->iId : 0);
+            Kern::QueueRequestComplete(r.iOwner, r.iMsg, KErrNone);
+            }
+        }
+    return nRepairs;
     }
 
 static void Exec()
@@ -1878,35 +2574,7 @@ static void Exec()
         }
     else if (StrEq(cmd, "threads"))
         {
-        DObjectCon* c = K::Containers[EThread];
-        c->Wait();
-        TInt n = c->Count();
-        KPrintf("%d threads:\r\n", n);
-        for (TInt i = 0; i < n; ++i)
-            {
-            DThread* t = (DThread*)(*c)[i];
-            TBuf<48> name;
-            t->FullName(name);
-            char narrow[48];
-            TInt k = 0;
-            for (; k < name.Length() && k < 47; ++k)
-                narrow[k] = (char)(name[k] & 0x7F);
-            narrow[k] = 0;
-            const char* st = "?";
-            switch (t->iNThread.iNState)
-                {
-            case NThreadBase::EReady: st = "READY"; break;
-            case NThreadBase::ESuspended: st = "SUSP"; break;
-            case NThreadBase::EWaitFastSemaphore: st = "WSEM"; break;
-            case NThreadBase::ESleep: st = "SLEEP"; break;
-            case NThreadBase::EBlocked: st = "BLOCK"; break;
-            case NThreadBase::EDead: st = "DEAD"; break;
-            case NThreadBase::EWaitDfc: st = "DFC"; break;
-                }
-            KPrintf("  %s pri=%d %s\r\n", narrow,
-                (TInt)t->iNThread.iPriority, st);
-            }
-        c->Signal();
+        DumpThreadsDiag();
         }
     else if (StrEq(cmd, "ps"))
         {
@@ -2627,6 +3295,64 @@ static void ShellMain(TAny* /*aPtr*/)
         // deciding whether to sleep. A ^C kills the foreground child and
         // returns us to the prompt regardless of who holds the lease.
         CheckAbort();
+        // [STALL-DIAG] Automatic thread-state dumps at fixed wall-clock
+        // offsets from shell start: a silently stalled user thread (no
+        // fault, no leave, no exit) is otherwise invisible when a child
+        // leases the console, because the typed "threads" command is then
+        // never consumed (measured, stall2 run: the harness's threads dump
+        // was lost to the lease).  The loop iterates on every interrupt, so
+        // these fire even while parked below.
+        {
+        static TUint sStallDiagNext = 0;
+        static TUint sStallDiagCount = 0;
+        TUint now = NKern::TickCount();
+        if (sStallDiagNext == 0)
+            sStallDiagNext = now + 150000;   // first dump T+150s
+        else if ((TInt32)(now - sStallDiagNext) >= 0 && sStallDiagCount < 4)
+            {
+            ++sStallDiagCount;
+            sStallDiagNext = now + 90000;    // then every 90s, max 4 dumps
+            KPrintf("[STALL-DIAG] automatic thread dump #%d\r\n",
+                    sStallDiagCount);
+            DumpThreadsDiag();
+            }
+        }
+        // [IPC-REPAIR] lost-completion repair scan (see the block comment
+        // above IpcRepairScan): first pass at shell+45s so the mid-chain
+        // wedge measured to form at kernel tick ~70s (the WSERV absorb
+        // during EIKSRVS UI-server construction, ~32s after the shell
+        // prompt) is repaired while the app under test is still inside its
+        // marker-wait window, then every 10s.  The scan itself is a cheap
+        // container walk; repairs are bounded and only fire on states
+        // impossible in the healthy kernel flow.
+        {
+        static TUint sRepairNext = 0;
+        static TUint sRepairCount = 0;
+        TUint now = NKern::TickCount();
+        if (sRepairNext == 0)
+            sRepairNext = now + 45000;   // first repair pass shell+45s
+        else if ((TInt32)(now - sRepairNext) >= 0)
+            {
+            sRepairNext = now + 10000;   // then every 10s
+            if (sRepairCount < 16)       // total repair bound
+                sRepairCount += IpcRepairScan();
+            }
+        }
+        // [IPC-REPAIR] shape (d) note (ph18): a generic "re-signal all parked
+        // request-waiters" scan was trialed here during the ph18 rendezvous
+        // wave and REMOVED: with the real defects fixed at the source (the
+        // !Loader ELoadProcess shim now completes the client's sync status,
+        // records the creator id, and creates the child suspended -- genuine
+        // Create -> Logon -> Resume ordering), the rendezvous chain runs on
+        // genuine mechanics alone (measured ph18e: logons posted, baksrvs
+        // and FeatMgrServer rendezvous completing registered logons), and
+        // the spurious-signal churn measurably HARMED the genuine scheduler:
+        // un-wedging threads that carry accepted-but-undispatched completions
+        // let a receive arm be completed twice, panicking EFILE::Main with
+        // E32USER-CBase 46 (SetActive with an outstanding request) -- the
+        // same "spurious second completion" family as the APSEXE CBase 46.
+        // A parked waiter with a genuinely pending status is legitimate; do
+        // not signal it.
         // A graphical child has exited: unmute the LFB mirror, wipe the GUI
         // pixels and repaint the shell prompt. gTextMode stays FALSE: there is
         // no real-mode int10 thunk to switch the hardware back to text, so the

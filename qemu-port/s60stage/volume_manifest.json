@@ -1,0 +1,1897 @@
+{
+ "version": 1,
+ "comment": "Static snapshot of the FAT volume staged by tools/r1_genuine_gui_boot_test.py and tools/r1_genuine_s60_launch_test.py. One entry per distinct staged source path; 'source' is relative to qemu-port/ (source_root) and 'fat' is the destination path relative to the FAT volume root ('\\'). 'harnesses' lists which harness(es) stage that source; 'groups' records the staging list it came from. Derived from the actual harness build_staged() output (s60stage) and module-level lists (gui boot). Statically verified by tools/r1_s60_volume_manifest_test.py; no QEMU, no build. Exception: resources/WSINI.INI is listed twice (FAT root plus SYSTEM/DATA/WSINI.INI, the genuine CIniFile search path per nonnga/SERVER/INIFILE.CPP IniFileSearchPathLC); resources/manifest.json carries the second wsini entry (key wsini_systemdata, fat_name SYSTEM/DATA/WSINI.INI) and the launch harness dedupes on (source, fat_name), so both destinations stage.",
+ "source_root": "..",
+ "fat_root": "\\",
+ "derived_from": [
+  "s60stage/manifest.json",
+  "resources/manifest.json",
+  "graphics/manifest.json"
+ ],
+ "harnesses": {
+  "r1_genuine_gui_boot_test.py": 117,
+  "r1_genuine_s60_launch_test.py": 134,
+  "reported_dry_run_count": 134
+ },
+ "expected_entry_count": 135,
+ "entries": [
+  {
+   "source": "EUSER.DLL",
+   "fat": "EUSER.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "EUSER"
+   ]
+  },
+  {
+   "source": "build/user/GUISHELL.E32",
+   "fat": "guishell",
+   "harnesses": [
+    "gui"
+   ],
+   "groups": [
+    "fixture"
+   ],
+   "labels": [
+    "GUISHELL"
+   ]
+  },
+  {
+   "source": "genuine/bctestpane/BCTESTPANE.E32",
+   "fat": "BCTESTPANE.E32",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "BCTESTPANE"
+   ]
+  },
+  {
+   "source": "genuine/build/10281F13.DLL",
+   "fat": "10281F13.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "10281F13"
+   ]
+  },
+  {
+   "source": "genuine/build/AKNICON.DLL",
+   "fat": "AKNICON.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "AKNICON"
+   ]
+  },
+  {
+   "source": "genuine/build/AKNLAYOUT2SCALABLE.DLL",
+   "fat": "AKNLAYOUT2SCALABLE.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "AKNLAYOUT2SCALABLE"
+   ]
+  },
+  {
+   "source": "genuine/build/AKNNOTIFY.DLL",
+   "fat": "AKNNOTIFY.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "AKNNOTIFY"
+   ]
+  },
+  {
+   "source": "genuine/build/AKNPICTOGRAPH.DLL",
+   "fat": "AKNPICTOGRAPH.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "AKNPICTOGRAPH"
+   ]
+  },
+  {
+   "source": "genuine/build/AKNPICTOGRAPHIMPL.DLL",
+   "fat": "AKNPICTOGRAPHIMPL.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "AKNPICTOGRAPHIMPL"
+   ]
+  },
+  {
+   "source": "genuine/build/AKNSKINRENDERLIB.DLL",
+   "fat": "AKNSKINRENDERLIB.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "AKNSKINRENDERLIB"
+   ]
+  },
+  {
+   "source": "genuine/build/AKNSKINS.DLL",
+   "fat": "AKNSKINS.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "AKNSKINS"
+   ]
+  },
+  {
+   "source": "genuine/build/AKNSKINSRV.DLL",
+   "fat": "AKNSKINSRV.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "AKNSKINSRV"
+   ]
+  },
+  {
+   "source": "genuine/build/AKNSKINSRVMAIN.EXE",
+   "fat": "AKNSKINSRVMAIN.EXE",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "AKNSKINSRVMAIN"
+   ]
+  },
+  {
+   "source": "genuine/build/APFILE.DLL",
+   "fat": "APFILE.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "APFILE"
+   ]
+  },
+  {
+   "source": "genuine/build/APGRFX.DLL",
+   "fat": "APGRFX.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "APGRFX"
+   ]
+  },
+  {
+   "source": "genuine/build/APLIST.DLL",
+   "fat": "APLIST.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "APLIST"
+   ]
+  },
+  {
+   "source": "genuine/build/APPARC.DLL",
+   "fat": "APPARC.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "APPARC"
+   ]
+  },
+  {
+   "source": "genuine/build/APSERV.DLL",
+   "fat": "APSERV.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "APSERV"
+   ]
+  },
+  {
+   "source": "genuine/build/APSEXE.EXE",
+   "fat": "APSEXE.EXE",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "APSEXE"
+   ]
+  },
+  {
+   "source": "genuine/build/APSTART.DLL",
+   "fat": "APSTART.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "APSTART"
+   ]
+  },
+  {
+   "source": "genuine/build/AVKON.DLL",
+   "fat": "AVKON.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "AVKON"
+   ]
+  },
+  {
+   "source": "genuine/build/BAFL.DLL",
+   "fat": "BAFL.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "BAFL"
+   ]
+  },
+  {
+   "source": "genuine/build/BITGDI.DLL",
+   "fat": "BITGDI.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "BITGDI"
+   ]
+  },
+  {
+   "source": "genuine/build/CAAPPSCANNER.DLL",
+   "fat": "CAAPPSCANNER.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "CAAPPSCANNER"
+   ]
+  },
+  {
+   "source": "genuine/build/CACLIENT.DLL",
+   "fat": "CACLIENT.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "CACLIENT"
+   ]
+  },
+  {
+   "source": "genuine/build/CAMENU.DLL",
+   "fat": "CAMENU.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "CAMENU"
+   ]
+  },
+  {
+   "source": "genuine/build/CAMENUSERVER.E32",
+   "fat": "CAMENUSERVER.E32",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "CAMENUSERVER"
+   ]
+  },
+  {
+   "source": "genuine/build/CASOFTWAREREGISTRY.DLL",
+   "fat": "CASOFTWAREREGISTRY.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "CASOFTWAREREGISTRY"
+   ]
+  },
+  {
+   "source": "genuine/build/CAUTILS.DLL",
+   "fat": "CAUTILS.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "CAUTILS"
+   ]
+  },
+  {
+   "source": "genuine/build/CDLENGINE.DLL",
+   "fat": "CDLENGINE.DLL",
+   "harnesses": [
+    "s60"
+   ],
+   "groups": [
+    "provider-closure"
+   ],
+   "labels": [
+    "CDLENGINE"
+   ]
+  },
+  {
+   "source": "genuine/build/CENTRALREPOSITORY.DLL",
+   "fat": "CENTRALREPOSITORY.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "CENTRALREPOSITORY"
+   ]
+  },
+  {
+   "source": "genuine/build/CENTRALREPOSITORYSRV.E32",
+   "fat": "CENTRALREPOSITORYSRV.E32",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "CENTRALREPOSITORYSRV"
+   ]
+  },
+  {
+   "source": "genuine/build/CHARCONV.DLL",
+   "fat": "CHARCONV.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "CHARCONV"
+   ]
+  },
+  {
+   "source": "genuine/build/CONE.DLL",
+   "fat": "CONE.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "CONE"
+   ]
+  },
+  {
+   "source": "genuine/build/ECOM.DLL",
+   "fat": "ECOM.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "ECOM"
+   ]
+  },
+  {
+   "source": "genuine/build/ECOMSERVER.E32",
+   "fat": "ECOMSERVER.E32",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "ECOMSERVER"
+   ]
+  },
+  {
+   "source": "genuine/build/EFILE.E32",
+   "fat": "EFILE.E32",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "boot"
+   ],
+   "labels": [
+    "EFILE"
+   ]
+  },
+  {
+   "source": "genuine/build/EFSRV.DLL",
+   "fat": "EFSRV.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "EFSRV"
+   ]
+  },
+  {
+   "source": "genuine/build/EIKALERT.DLL",
+   "fat": "EIKALERT.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "EIKALERT"
+   ]
+  },
+  {
+   "source": "genuine/build/EIKCDLG.DLL",
+   "fat": "EIKCDLG.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "EIKCDLG"
+   ]
+  },
+  {
+   "source": "genuine/build/EIKCOCTL.DLL",
+   "fat": "EIKCOCTL.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "EIKCOCTL"
+   ]
+  },
+  {
+   "source": "genuine/build/EIKCORE.DLL",
+   "fat": "EIKCORE.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "EIKCORE"
+   ]
+  },
+  {
+   "source": "genuine/build/EIKCTL.DLL",
+   "fat": "EIKCTL.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "EIKCTL"
+   ]
+  },
+  {
+   "source": "genuine/build/EIKDLG.DLL",
+   "fat": "EIKDLG.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "EIKDLG"
+   ]
+  },
+  {
+   "source": "genuine/build/EIKSRV.DLL",
+   "fat": "EIKSRV.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "EIKSRV"
+   ]
+  },
+  {
+   "source": "genuine/build/EIKSRVC.DLL",
+   "fat": "EIKSRVC.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "EIKSRVC"
+   ]
+  },
+  {
+   "source": "genuine/build/EIKSRVUI.DLL",
+   "fat": "EIKSRVUI.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "EIKSRVUI"
+   ]
+  },
+  {
+   "source": "genuine/build/EIKSRVS.EXE",
+   "fat": "EIKSRVS.EXE",
+   "harnesses": [
+    "s60"
+   ],
+   "groups": [
+    "boot"
+   ],
+   "labels": [
+    "EIKSRVS"
+   ]
+  },
+  {
+   "source": "genuine/build/ESTOR.DLL",
+   "fat": "ESTOR.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "ESTOR"
+   ]
+  },
+  {
+   "source": "genuine/build/ETEXT.DLL",
+   "fat": "ETEXT.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "ETEXT"
+   ]
+  },
+  {
+   "source": "genuine/build/EWCLIENT.E32",
+   "fat": "EWCLIENT.E32",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "EWCLIENT"
+   ]
+  },
+  {
+   "source": "genuine/build/EWSRV.E32",
+   "fat": "EWSRV.E32",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "boot"
+   ],
+   "labels": [
+    "EWSRV"
+   ]
+  },
+  {
+   "source": "genuine/build/FBSCLI.DLL",
+   "fat": "FBSCLI.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "FBSCLI"
+   ]
+  },
+  {
+   "source": "genuine/build/FBSERV.E32",
+   "fat": "FBSERV.E32",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "boot"
+   ],
+   "labels": [
+    "FBSERV"
+   ]
+  },
+  {
+   "source": "genuine/build/FEATMGR.DLL",
+   "fat": "FEATMGR.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "FEATMGR"
+   ]
+  },
+  {
+   "source": "genuine/build/FEATMGRSERVER.EXE",
+   "fat": "FEATMGRSERVER.EXE",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "FEATMGRSERVER"
+   ]
+  },
+  {
+   "source": "genuine/build/FIELD.DLL",
+   "fat": "FIELD.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "FIELD"
+   ]
+  },
+  {
+   "source": "genuine/build/FNTSTR.DLL",
+   "fat": "FNTSTR.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "FNTSTR"
+   ]
+  },
+  {
+   "source": "genuine/build/FORM.DLL",
+   "fat": "FORM.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "FORM"
+   ]
+  },
+  {
+   "source": "genuine/build/FREETYPE.DLL",
+   "fat": "FREETYPE.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "FREETYPE"
+   ]
+  },
+  {
+   "source": "genuine/build/GDI.DLL",
+   "fat": "GDI.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "GDI"
+   ]
+  },
+  {
+   "source": "genuine/build/HAL.DLL",
+   "fat": "HAL.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "HAL"
+   ]
+  },
+  {
+   "source": "genuine/build/HSAPPLAUNCHER.E32",
+   "fat": "HSAPPLAUNCHER.E32",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "HSAPPLAUNCHER"
+   ]
+  },
+  {
+   "source": "genuine/build/HSAPPLICATION.E32",
+   "fat": "HSAPPLICATION.E32",
+   "harnesses": [
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "HSAPPLICATION"
+   ]
+  },
+  {
+   "source": "genuine/build/HSDOMAINMODEL.DLL",
+   "fat": "HSDOMAINMODEL.DLL",
+   "harnesses": [
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "HSDOMAINMODEL"
+   ]
+  },
+  {
+   "source": "genuine/build/HSUTILS.DLL",
+   "fat": "HSUTILS.DLL",
+   "harnesses": [
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "HSUTILS"
+   ]
+  },
+  {
+   "source": "genuine/build/LINEBREAK.DLL",
+   "fat": "LINEBREAK.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "LINEBREAK"
+   ]
+  },
+  {
+   "source": "genuine/build/SCDV.DLL",
+   "fat": "SCDV.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "SCDV"
+   ]
+  },
+  {
+   "source": "genuine/build/SG.DLL",
+   "fat": "SG.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "SG"
+   ]
+  },
+  {
+   "source": "genuine/build/TAGMA.DLL",
+   "fat": "TAGMA.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "TAGMA"
+   ]
+  },
+  {
+   "source": "genuine/build/WS32.DLL",
+   "fat": "WS32.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "WS32"
+   ]
+  },
+  {
+   "source": "genuine/build/WSERV.E32",
+   "fat": "WSERV.E32",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "boot"
+   ],
+   "labels": [
+    "WSERV"
+   ]
+  },
+  {
+   "source": "genuine/build/WSGRAPHICDRAWER.DLL",
+   "fat": "WSGRAPHICDRAWER.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "WSGRAPHICDRAWER"
+   ]
+  },
+  {
+   "source": "genuine/build/dm_domainsrv.E32",
+   "fat": "dm_domainsrv.E32",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "DM_DOMAINSRV"
+   ]
+  },
+  {
+   "source": "genuine/build/estart_.E32",
+   "fat": "ESTART.E32",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "boot"
+   ],
+   "labels": [
+    "ESTART"
+   ]
+  },
+  {
+   "source": "genuine/build/etshell_.E32",
+   "fat": "ESHELL.E32",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "boot"
+   ],
+   "labels": [
+    "ESHELL"
+   ]
+  },
+  {
+   "source": "graphics/gen/qgn_graf_bg_prt_bottom.png",
+   "fat": "graphics/qgn_graf_bg_prt_bottom.png",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "QGN_GRAF_BG_PRT_BOTTOM"
+   ]
+  },
+  {
+   "source": "graphics/gen/qgn_graf_bg_prt_top.png",
+   "fat": "graphics/qgn_graf_bg_prt_top.png",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "QGN_GRAF_BG_PRT_TOP"
+   ]
+  },
+  {
+   "source": "graphics/gen/qgn_indi_battery_strength.png",
+   "fat": "graphics/qgn_indi_battery_strength.png",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "QGN_INDI_BATTERY_STRENGTH"
+   ]
+  },
+  {
+   "source": "graphics/gen/qgn_indi_signal_strength.png",
+   "fat": "graphics/qgn_indi_signal_strength.png",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "QGN_INDI_SIGNAL_STRENGTH"
+   ]
+  },
+  {
+   "source": "graphics/gen/qgn_indi_submenu_layer0.png",
+   "fat": "graphics/qgn_indi_submenu_layer0.png",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "QGN_INDI_SUBMENU_LAYER0"
+   ]
+  },
+  {
+   "source": "graphics/gen/qgn_menu_appsgrid.png",
+   "fat": "graphics/qgn_menu_appsgrid.png",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "QGN_MENU_APPSGRID"
+   ]
+  },
+  {
+   "source": "graphics/gen/qgn_menu_folder_apps.png",
+   "fat": "graphics/qgn_menu_folder_apps.png",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "QGN_MENU_FOLDER_APPS"
+   ]
+  },
+  {
+   "source": "graphics/gen/qgn_menu_group_connect.png",
+   "fat": "graphics/qgn_menu_group_connect.png",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "QGN_MENU_GROUP_CONNECT"
+   ]
+  },
+  {
+   "source": "graphics/gen/qgn_menu_group_extras.png",
+   "fat": "graphics/qgn_menu_group_extras.png",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "QGN_MENU_GROUP_EXTRAS"
+   ]
+  },
+  {
+   "source": "graphics/gen/qgn_menu_group_install.png",
+   "fat": "graphics/qgn_menu_group_install.png",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "QGN_MENU_GROUP_INSTALL"
+   ]
+  },
+  {
+   "source": "graphics/gen/qgn_menu_group_media.png",
+   "fat": "graphics/qgn_menu_group_media.png",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "QGN_MENU_GROUP_MEDIA"
+   ]
+  },
+  {
+   "source": "graphics/gen/qgn_menu_group_organiser.png",
+   "fat": "graphics/qgn_menu_group_organiser.png",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "QGN_MENU_GROUP_ORGANISER"
+   ]
+  },
+  {
+   "source": "graphics/gen/qgn_menu_group_tools.png",
+   "fat": "graphics/qgn_menu_group_tools.png",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "QGN_MENU_GROUP_TOOLS"
+   ]
+  },
+  {
+   "source": "resources/10281f13.rsc",
+   "fat": "resource/plugins/10281f13.rsc",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "10281F13"
+   ]
+  },
+  {
+   "source": "resources/10281f13.rsg",
+   "fat": "resource/10281f13.rsg",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "10281F13"
+   ]
+  },
+  {
+   "source": "resources/10281f13_nhd.rsc",
+   "fat": "resource/10281f13_nhd.rsc",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "10281F13_NHD"
+   ]
+  },
+  {
+   "source": "resources/10281f13_nhd.rsg",
+   "fat": "resource/10281f13_nhd.rsg",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "10281F13_NHD"
+   ]
+  },
+  {
+   "source": "resources/2001cb90.rsc",
+   "fat": "resource/2001cb90.rsc",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "2001CB90"
+   ]
+  },
+  {
+   "source": "resources/2001cb90.rsg",
+   "fat": "resource/2001cb90.rsg",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "2001CB90"
+   ]
+  },
+  {
+   "source": "resources/2001cb90_cdl_detail.rsc",
+   "fat": "resource/2001cb90_cdl_detail.rsc",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "2001CB90_CDL_DETAIL"
+   ]
+  },
+  {
+   "source": "resources/2001cb90_cdl_detail.rsg",
+   "fat": "resource/2001cb90_cdl_detail.rsg",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "2001CB90_CDL_DETAIL"
+   ]
+  },
+  {
+   "source": "resources/WSINI.INI",
+   "fat": "WSINI.INI",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "WSINI"
+   ]
+  },
+  {
+   "source": "resources/WSINI.INI",
+   "fat": "SYSTEM/DATA/WSINI.INI",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "system-data"
+   ],
+   "labels": [
+    "WSINI"
+   ]
+  },
+  {
+   "source": "resources/avkon.rsc",
+   "fat": "resource/avkon.rsc",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "AVKON"
+   ]
+  },
+  {
+   "source": "resources/avkon.rsg",
+   "fat": "resource/avkon.rsg",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "AVKON"
+   ]
+  },
+  {
+   "source": "resources/bctestpane.rsc",
+   "fat": "resource/bctestpane.rsc",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "BCTESTPANE"
+   ]
+  },
+  {
+   "source": "genuine/bctestpane/obj/bctestpane.rsc",
+   "fat": "resource/apps/bctestpane.rsc",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "BCTESTPANE_APP_RSC"
+   ]
+  },
+  {
+   "source": "resources/bctestpane.rsg",
+   "fat": "resource/bctestpane.rsg",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "BCTESTPANE"
+   ]
+  },
+  {
+   "source": "genuine/bctestpane/obj/bctestpane_reg.rsc",
+   "fat": "private/10003a3f/apps/bctestpane_reg.rsc",
+   "harnesses": [
+    "s60"
+   ],
+   "groups": [
+    "apparc-registration"
+   ],
+   "labels": [
+    "BCTESTPANE_REG"
+   ]
+  },
+  {
+   "source": "genuine/bctestpane/obj/bctestpane_reg.rsc",
+   "fat": "private/10003a3f/import/apps/bctestpane_reg.rsc",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "apparc-registration"
+   ],
+   "labels": [
+    "BCTESTPANE_REG_IMPORT"
+   ]
+  },
+  {
+   "source": "genuine/bctestpane/BCTESTPANE.E32",
+   "fat": "sys/bin/bctestpane.exe",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "apparc-registration"
+   ],
+   "labels": [
+    "BCTESTPANE_SYSBIN"
+   ]
+  },
+  {
+   "source": "resources/caappscanner.rsc",
+   "fat": "resource/caappscanner.rsc",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "CAAPPSCANNER"
+   ]
+  },
+  {
+   "source": "resources/caappscanner.rsg",
+   "fat": "resource/caappscanner.rsg",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "CAAPPSCANNER"
+   ]
+  },
+  {
+   "source": "resources/eikctl.rsc",
+   "fat": "resource/eikctl.rsc",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "EIKCTL"
+   ]
+  },
+  {
+   "source": "resources/eikctl.rsg",
+   "fat": "resource/eikctl.rsg",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "EIKCTL"
+   ]
+  },
+  {
+   "source": "genuine/uiklaf/obj/eikcore.rsc",
+   "fat": "resource/uiklaf/eikcore.rsc",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "UIKLAF_EIKCORE_RSC"
+   ]
+  },
+  {
+   "source": "genuine/uiklaf/obj/eikpriv.rsc",
+   "fat": "resource/uiklaf/eikpriv.rsc",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "UIKLAF_EIKPRIV_RSC"
+   ]
+  },
+  {
+   "source": "genuine/build/10281F13.DLL",
+   "fat": "sys/bin/10281F13.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "10281F13",
+    "ECOM-SYSBIN"
+   ]
+  },
+  {
+   "source": "resources/10281f13_cdl_detail.rsc",
+   "fat": "resource/cdl/10281F13_cdl_detail.rsc",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "10281F13",
+    "CDL-DETAIL"
+   ]
+  },
+  {
+   "source": "resources/101fe2aa.rsc",
+   "fat": "resource/plugins/101fe2aa.rsc",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "101FE2AA",
+    "ECOM-REG"
+   ]
+  },
+  {
+   "source": "resources/101fe2aa_cdl_detail.rsc",
+   "fat": "resource/cdl/101FE2AA_cdl_detail.rsc",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "101FE2AA",
+    "CDL-DETAIL"
+   ]
+  },
+  {
+   "source": "assets/cenrep/10272618.txt",
+   "fat": "private/10202BE9/10272618.txt",
+   "harnesses": [
+    "s60"
+   ],
+   "groups": [
+    "cenrep"
+   ],
+   "labels": [
+    "CENREP_10272618"
+   ]
+  },
+  {
+   "source": "assets/cenrep/101F876E.txt",
+   "fat": "private/10202BE9/101F876E.txt",
+   "harnesses": [
+    "s60"
+   ],
+   "groups": [
+    "cenrep"
+   ],
+   "labels": [
+    "CENREP_101F876E"
+   ]
+  },
+  {
+   "source": "assets/cenrep/102818E8.txt",
+   "fat": "private/10202BE9/102818E8.txt",
+   "harnesses": [
+    "s60"
+   ],
+   "groups": [
+    "cenrep"
+   ],
+   "labels": [
+    "CENREP_102818E8"
+   ]
+  },
+  {
+   "source": "assets/cenrep/10272619.txt",
+   "fat": "private/10202BE9/10272619.txt",
+   "harnesses": [
+    "s60"
+   ],
+   "groups": [
+    "cenrep"
+   ],
+   "labels": [
+    "CENREP_10272619"
+   ]
+  },
+  {
+   "source": "assets/cenrep/2001844B.txt",
+   "fat": "private/10202BE9/2001844B.txt",
+   "harnesses": [
+    "s60"
+   ],
+   "groups": [
+    "cenrep"
+   ],
+   "labels": [
+    "CENREP_2001844B (AVKON TAS hooking, from the genuine upstream CRML; both keys 0 = hooking off)"
+   ]
+  },
+  {
+   "source": "genuine/eikalert/obj/eiksrvui.rsc",
+   "fat": "resource/eiksrvui.rsc",
+   "harnesses": [
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "EIKSRVUI_RSC (server UI resource, CEikServAppUi::ConstructL)"
+   ]
+  },
+  {
+   "source": "genuine/build/AKNNOTPI.RSC",
+   "fat": "resource/aknnotpi.rsc",
+   "harnesses": [
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "AKNNOTPI_RSC (notifier-controller resource, CAknNotifierController::ConstructL)"
+   ]
+  },
+  {
+   "source": "genuine/build/AKNKEYEVENTMAP.RSC",
+   "fat": "resource/aknkeyeventmap.rsc",
+   "harnesses": [
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "AKNKEYEVENTMAP_RSC (anim-dll key-event map, CAknKeyEventMap::ConstructL)"
+   ]
+  },
+  {
+   "source": "genuine/build/2001B70B.DLL",
+   "fat": "2001B70B.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "2001B70B",
+    "ECOM-SYSBIN-ROOT"
+   ]
+  },
+  {
+   "source": "genuine/build/2001B70B.DLL",
+   "fat": "sys/bin/2001B70B.DLL",
+   "harnesses": [
+    "s60"
+   ],
+   "groups": [
+    "stdplugin"
+   ],
+   "labels": [
+    "2001B70B_SYSBIN"
+   ]
+  },
+  {
+   "source": "resources/2001b70b.rsc",
+   "fat": "resource/plugins/2001b70b.rsc",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "2001B70B",
+    "ECOM-REG"
+   ]
+  },
+  {
+   "source": "resources/2001b70b.rsg",
+   "fat": "resource/2001b70b.rsg",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "passive-data"
+   ],
+   "labels": [
+    "2001B70B",
+    "RSG"
+   ]
+  },
+  {
+   "source": "genuine/build/BAKSRV.DLL",
+   "fat": "BAKSRV.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "BAKSRV"
+   ]
+  },
+  {
+   "source": "genuine/build/BAKSRVS.EXE",
+   "fat": "BAKSRVS.EXE",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "BAKSRVS"
+   ]
+  },
+  {
+   "source": "genuine/build/EIKBACKUPSRV.DLL",
+   "fat": "EIKBACKUPSRV.DLL",
+   "harnesses": [
+    "gui",
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "EIKBACKUPSRV"
+   ]
+  },
+  {
+   "source": "genuine/build/FONTPROVIDER.DLL",
+   "fat": "FONTPROVIDER.DLL",
+   "harnesses": [
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "FONTPROVIDER"
+   ]
+  },
+  {
+   "source": "genuine/build/FONTUTILS.DLL",
+   "fat": "FONTUTILS.DLL",
+   "harnesses": [
+    "s60"
+   ],
+   "groups": [
+    "s60-manifest"
+   ],
+   "labels": [
+    "FONTUTILS"
+   ]
+  },
+  {
+   "source": "assets/featmgr/features.dat",
+   "fat": "private/10205054/features.dat",
+   "harnesses": [
+    "s60"
+   ],
+   "groups": [
+    "cenrep"
+   ],
+   "labels": [
+    "FEATMGR features.dat"
+   ]
+  }
+ ]
+}

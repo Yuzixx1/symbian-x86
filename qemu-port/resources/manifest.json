@@ -1,0 +1,131 @@
+{
+ "eikctl": {
+  "rsc": "eikctl.rsc",
+  "rsg": "eikctl.rsg",
+  "rsc_sha256": "8c712d83c875163b06014f7d358240540735e8c3a289041fcfce80dec0c323c1",
+  "rsg_sha256": "b426574826fd7bfcb3d7a2e6b5c31d3cf9f4bf78836c764196c0f533f4608cdb",
+  "rsc_bytes": 998,
+  "uid1": "0x101f4a6b",
+  "uid2": "0x00000000",
+  "uid3": "0x00018b22",
+  "uid_checksum": "0x2f2a8dbc",
+  "resources": 41
+ },
+ "caappscanner": {
+  "rsc": "caappscanner.rsc",
+  "rsg": "caappscanner.rsg",
+  "rsc_sha256": "9538f0e49466e962a0e8a94d9560dcbf3f1c53b2273473c3417ddcbcded0c7b1",
+  "rsg_sha256": "bbc42dfe29b1be94a929213d38b878a297fb89ec7cf6d5152b476997e2697dae",
+  "rsc_bytes": 69,
+  "uid1": "0x101f4a6b",
+  "uid2": "0x101f747d",
+  "uid3": "0x00000000",
+  "uid_checksum": "0x23afe9b8",
+  "resources": 1
+ },
+ "10281f13": {
+  "rsc": "10281f13.rsc",
+  "rsg": "10281f13.rsg",
+  "rsc_fat": "resource/plugins/10281f13.rsc",
+  "rsc_sha256": "59049b6ae3cfe4d1d849c336dfad10206c8b517b35c144485d58bade04d9a7f7",
+  "rsg_sha256": "bbc42dfe29b1be94a929213d38b878a297fb89ec7cf6d5152b476997e2697dae",
+  "rsc_bytes": 44,
+  "uid1": "0x101f4a6b",
+  "uid2": "0x101f747d",
+  "uid3": "0x00000000",
+  "uid_checksum": "0x23afe9b8",
+  "resources": 1
+ },
+ "10281f13_nhd": {
+  "rsc": "10281f13_nhd.rsc",
+  "rsg": "10281f13_nhd.rsg",
+  "rsc_sha256": "59049b6ae3cfe4d1d849c336dfad10206c8b517b35c144485d58bade04d9a7f7",
+  "rsg_sha256": "bbc42dfe29b1be94a929213d38b878a297fb89ec7cf6d5152b476997e2697dae",
+  "rsc_bytes": 44,
+  "uid1": "0x101f4a6b",
+  "uid2": "0x101f747d",
+  "uid3": "0x00000000",
+  "uid_checksum": "0x23afe9b8",
+  "resources": 1
+ },
+ "2001cb90": {
+  "rsc": "2001cb90.rsc",
+  "rsg": "2001cb90.rsg",
+  "rsc_sha256": "92e6ebee5dff273c22c79daacbdcba17aaf9a8c12a9eacc11564c85f2a6e6158",
+  "rsg_sha256": "bbc42dfe29b1be94a929213d38b878a297fb89ec7cf6d5152b476997e2697dae",
+  "rsc_bytes": 44,
+  "uid1": "0x101f4a6b",
+  "uid2": "0x101f747d",
+  "uid3": "0x00000000",
+  "uid_checksum": "0x23afe9b8",
+  "resources": 1
+ },
+ "2001cb90_cdl_detail": {
+  "rsc": "2001cb90_cdl_detail.rsc",
+  "rsg": "2001cb90_cdl_detail.rsg",
+  "rsc_sha256": "883f75b02c289acd5bb46b62d6e81cb07aa56b2258320315c28675844bda7bdb",
+  "rsg_sha256": "9a3f7892172d8a7b9c7d5e6896a822eabb98371a378b2d85d037a02d761a056e",
+  "rsc_bytes": 378,
+  "uid1": "0x101f4a6b",
+  "uid2": "0x00000000",
+  "uid3": "0x00000000",
+  "uid_checksum": "0xe848fd19",
+  "resources": 1
+ },
+ "avkon": {
+  "rsc": "avkon.rsc",
+  "rsg": "avkon.rsg",
+  "rsc_sha256": "2212966c533df685603064c20d398b511fac9d0014d3c0795178a900998af727",
+  "rsg_sha256": "9621c1ad2261d5c9e6aff5ca597f35d290fb4eb6441c978a2f09b2b5b46a108d",
+  "rsc_bytes": 37866,
+  "uid1": "0x101f4a6b",
+  "uid2": "0x00000000",
+  "uid3": "0x00008cc0",
+  "uid_checksum": "0xb6bdeb4d",
+  "resources": 542,
+  "note": "genuine AVKON.RSC/RSC from genuine/avkon/obj (rcomp 8.2 output of the avkon build); owns R_AVKON_STATUS_PANE_LAYOUT_USUAL (0x8cc0033), R_AVKON_SOFTKEYS_OPTIONS_BACK (0x8cc0017) and the rest of the AvKon chrome resource table read by S60 UI apps such as BCTESTPANE.E32"
+ },
+ "bctestpane": {
+  "rsc": "bctestpane.rsc",
+  "rsg": "bctestpane.rsg",
+  "rsc_sha256": "39fa4d7dd3d95d6b034d3ef1196e2c376286c3a459e251894afbae863df8d572",
+  "rsg_sha256": "31e0ddd13b8f8c959248c2d144bc78aa4095cec5279297525dbb481f4af9d2f9",
+  "rsc_bytes": 902,
+  "uid1": "0x101f4a6b",
+  "uid2": "0x00000000",
+  "uid3": "0x0004d288",
+  "uid_checksum": "0x9b0d2fac",
+  "resources": 14,
+  "note": "genuine BCTestPane app resource file (NAME PANE) compiled from the genuine upstream S60_SDK5.0 bctestpane.rss via the host rcomp pipeline; carries EIK_APP_INFO (menubar r_bctestpane_menubar_main + cba R_AVKON_SOFTKEYS_OPTIONS_BACK) read by CEikAppUi::ReadAppInfoResourceL at startup; the AvKon chrome ids it references (R_AVKON_STATUS_PANE_LAYOUT_USUAL, R_AVKON_SOFTKEYS_OPTIONS_BACK) are owned by the resident avkon entry"
+ },
+ "wsini": {
+  "file": "WSINI.INI",
+  "fat_name": "WSINI.INI",
+  "sha256": "19cba8f357e2d54e6f87b9c26afc24bb9e03fc242fe567ac0f3ce9bf07fcf1c0",
+  "bytes": 76,
+  "source": "upstream-symbian/oss.FCL.sf.os.graphics/windowing/windowserver/minigui/group/wsini_minigui-stripped.ini",
+  "note": "genuine upstream minigui-stripped WSERV configuration, copied verbatim (76 bytes, UTF-16LE with BOM, CRLF, as shipped by oss.FCL.sf.os.graphics) -- the three keys `startup eshell`, `logenable 1`, `log rd` and nothing else. NOT a compiled resource: it is the nonnga windowserver's C:\\WSINI.INI, which CIniFile::ConstructL (windowing/windowserver/nonnga/SERVER/INIFILE.CPP:249-266, TFindFile::FindByPath over IniFileSearchPathLC's \\SYSTEM\\DATA search path) leaves WSTOP.CPP:1032 on with KErrNotFound when it is absent. Staged at the bare FAT volume root as WSINI.INI (fat_name), never under \\resource: TFindFile::DoFindByPath probes the current directory first and only then walks the \\SYSTEM\\DATA\\ path list (kernelhwsrv/userlibandfileserver/fileserver/sfsrv/cl_find.cpp:277-298), so the volume root is the one place that satisfies ConstructL without inventing a \\SYSTEM\\DATA tree. Chosen over the larger upstream test configs (test/t_genericplugin/data/ini/wsini_nonnga.ini, 2220 bytes; graphicstest/graphicstestharness/wsini/wsini_emulator.ini, 588 bytes): it names no PLUGINS and no RENDERSTAGES, so CWsPluginManager::ConstructL (nonnga/SERVER/wspluginmanager.cpp:59-65) uses its compiled-in default \"FLICKERBUFFER STD DEFAULTFADER\" and CScreenRedraw::ConstructL (nonnga/SERVER/ScreenRedraw.cpp:104-115) its default \"std\" stage, instead of the unstaged t_genericplugin factory UIDs (0x10285D5d/0x10285D5f/0x10285C60-0x10285C63) or the wsini_emulator TCSC/DISPLAY plugins; with no [SCREENx] WINDOWMODE the screen device falls back to the highest display mode CScreen::CreateScreenDeviceL can create (nonnga/SERVER/screen.cpp:314-371); and its `startup eshell` is inert here because the boot list launches WSERV.E32 with -NOSHELL (variant/e32load.cpp kGenuineBootList), which CWsTop::RunServerL reads as startShell=EFalse."
+ },
+ "wsini_systemdata": {
+  "file": "WSINI.INI",
+  "fat_name": "SYSTEM/DATA/WSINI.INI",
+  "sha256": "19cba8f357e2d54e6f87b9c26afc24bb9e03fc242fe567ac0f3ce9bf07fcf1c0",
+  "bytes": 76,
+  "source": "upstream-symbian/oss.FCL.sf.os.graphics/windowing/windowserver/minigui/group/wsini_minigui-stripped.ini",
+  "note": "same WSINI.INI bytes as the root 'wsini' entry (76 bytes, UTF-16LE with BOM, sha256 19cba8f3...), staged a second time at SYSTEM/DATA/WSINI.INI so TFindFile::FindByPath's \\SYSTEM\\DATA\\ search path (kernelhwsrv/userlibandfileserver/fileserver/sfsrv/cl_find.cpp:277-298) also resolves CIniFile::ConstructL without relying on the current-directory probe; byte content is unchanged from the root entry."
+ },
+ "2001b70b": {
+  "rsc": "2001b70b.rsc",
+  "rsg": "2001b70b.rsg",
+  "rsc_fat": "resource/plugins/2001b70b.rsc",
+  "rsc_sha256": "93292d2ea8dbcd9c3934b7bdb9c81a4d5d6e2e3939d66a0c531a02135b3819f6",
+  "rsg_sha256": "bbc42dfe29b1be94a929213d38b878a297fb89ec7cf6d5152b476997e2697dae",
+  "rsc_bytes": 116,
+  "uid1": "0x101f4a6b",
+  "uid2": "0x101f747d",
+  "uid3": "0x00000000",
+  "uid_checksum": "0x23afe9b8",
+  "resources": 1,
+  "comment": "WSERV standard-plugin ECOM registration (std render-stage factory 0x2001B70A, flicker-buffer 0x2001B70C, fader 0x2001B70D); pairs with sys/bin/2001B70B.DLL (genuine/stdplugin/build_stdplugin.py) under the genuine ECOM discovery paths"
+ }
+}

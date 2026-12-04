@@ -1454,11 +1454,36 @@ namespace
             }
         };
 
+    // Split an optional "X:" drive qualifier off a path. FAT names can never
+    // contain ':', so a leading "X:" is always a drive, never a component:
+    // leaving it in made WalkPath try to cd into a directory called "C:" and
+    // return KErrNotFound for every drive-qualified path ("C:\\WSINI.INI").
+    // The qualifier must name the volume the caller already selected with
+    // FatUse(); a different letter is reported instead of silently resolving
+    // against the active volume. "X:", "X:\\dir" and "X:rel" all pass; "X:rel"
+    // keeps drive-relative meaning because the CWD travelled with the volume.
+    TInt StripDrive(const char* aPath, const char*& aRest)
+        {
+        aRest = aPath;
+        if (!aPath || aPath[1] != ':')
+            return KErrNone;
+        char l = aPath[0];
+        if (l >= 'a' && l <= 'z') l = (char)(l - 32);
+        if (l < 'A' || l > 'Z')
+            return KErrNotFound;
+        if (l != FatCurLetter())
+            return KErrNotFound;  // not the selected volume
+        aRest = aPath + 2;
+        return KErrNone;
+        }
+
     TInt WalkPath(const char* aPath, TBool aParent, const char*& aLeaf)
         {
         if (!sMounted) return KErrNotReady;
         if (!aPath) return KErrArgument;
-        const char* p = aPath;
+        const char* p = 0;
+        TInt dr = StripDrive(aPath, p);
+        if (dr != KErrNone) return dr;
         if (*p == '/' || *p == '\\')
             {
             TInt r = FatCd(0);

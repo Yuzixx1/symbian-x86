@@ -765,6 +765,7 @@ still require 8.3 names for new entries; LFN files can be read by name. Run
   full DLL loading, file/console system servers, active-scheduler dispatch,
   networking of any kind, GUI (last).
 - Future milestones, hardware gates and ARM/S60 compatibility boundaries:
-  `docs/project_roadmap.md`. This is planning, not implemented status.
+  `docs/archive/project_roadmap.md` (archived 2026-12-03; planning, not
+  implemented status — current state is `docs/S60_STATUS_NOW.md`).
 - Parallel AI assignments, model-tier guidance, isolated-worktree rules and
-  copy-paste briefs: `docs/parallel_work.md`.
+  copy-paste briefs: `docs/archive/parallel_work.md` (archived 2026-12-03).

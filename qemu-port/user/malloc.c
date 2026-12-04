@@ -19,7 +19,13 @@
 #define ALIGN 8
 #define INITIAL_CHUNK 16384u      /* start small, grow on demand to MAX_CHUNK */
 #define GROW_STEP 16384u
-#define MAX_CHUNK 0x400000u       /* 4 MiB genuine chunk-backed user heap */
+#define MAX_CHUNK 0x100000u       /* 1 MiB: every port executable's first malloc
+   reserves MAX_CHUNK up front from the single shared 96 MiB direct-model user
+   RAM pool, so a 4 MiB reservation per process fragments the pool. Measured:
+   with 4 MiB, CENTRALREPOSITORYSRV's ChunkCreate (exec107, max 0x400000)
+   returned KErrNoMemory (-4) even though WSERV's earlier 6 MiB and ECOM's
+   later 2 MiB requests succeeded. 1 MiB still covers these port programs'
+   working sets while leaving RAM for the other system servers. */
 
 struct Block { unsigned size; struct Block* next; };  /* size incl. header */
 

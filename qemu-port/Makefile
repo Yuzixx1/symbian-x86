@@ -159,6 +159,24 @@ $(KERN_BUILD)/mchunk.o: $(EKA)/memmodel/epoc/direct/mchunk.cpp tools/fix_mchunk_
 	python3 tools/fix_mchunk_adjust.py $(KERN_BUILD)/mchunk.i
 	$(CXX) $(KERN_FLAGS) $(KERN_DEFS) $(KERN_INCLUDES) -x c++ -c $(KERN_BUILD)/mchunk.i -o $@
 
+# Phase-24 kernel-heap growth repair (tools/fix_mutils_mutate.py):
+# explicit rule shadows the pattern above for mutils only. Implements the
+# genuine Emul RHeapK::Mutate body (see the tool docstring) so the kernel
+# heap becomes a growable chunk heap as K::InitialiseMicrokernel expects.
+$(KERN_BUILD)/mutils.o: $(EKA)/memmodel/epoc/direct/mutils.cpp tools/fix_mutils_mutate.py | $(KERN_BUILD)
+	$(CXX) $(KERN_FLAGS) $(KERN_DEFS) $(KERN_INCLUDES) -E -x c++ -c $(EKA)/memmodel/epoc/direct/mutils.cpp -o $(KERN_BUILD)/mutils.i
+	python3 tools/fix_mutils_mutate.py $(KERN_BUILD)/mutils.i
+	$(CXX) $(KERN_FLAGS) $(KERN_DEFS) $(KERN_INCLUDES) -x c++ -c $(KERN_BUILD)/mutils.i -o $@
+
+# Phase-24 kernel-heap fault diagnostics (tools/fix_heap_faultdiag.py):
+# explicit rule shadows the common/%.cpp pattern rule below for heap_hybrid
+# only. Adds [KHEAPFAULT] instrumentation (no behavioural change): the
+# kernel build of heap_hybrid.o is linked solely into kernfull.elf.
+$(KERN_BUILD)/heap_hybrid.o: $(EKA)/common/heap_hybrid.cpp tools/fix_heap_faultdiag.py | $(KERN_BUILD)
+	$(CXX) $(KERN_FLAGS) $(KERN_DEFS) $(KERN_INCLUDES) -E -x c++ -c $(EKA)/common/heap_hybrid.cpp -o $(KERN_BUILD)/heap_hybrid.i
+	python3 tools/fix_heap_faultdiag.py $(KERN_BUILD)/heap_hybrid.i
+	$(CXX) $(KERN_FLAGS) $(KERN_DEFS) $(KERN_INCLUDES) -x c++ -c $(KERN_BUILD)/heap_hybrid.i -o $@
+
 $(KERN_BUILD)/%.o: $(EKA)/memmodel/epoc/direct/x86/%.cpp | $(KERN_BUILD)
 	$(CXX) $(KERN_FLAGS) $(KERN_DEFS) $(KERN_INCLUDES) -c $< -o $@
 
@@ -309,11 +327,47 @@ build/userfiles.o: variant/userfiles.cpp variant/qemu_variant.h | build
 build/usercon.o: variant/usercon.cpp variant/qemu_variant.h | build
 	$(CXX) $(KERN_FLAGS) $(KERN_DEFS) $(KERN_INCLUDES) -c $< -o $@
 
+# Genuine local-drive stack (genuine/elocd): the ELOCD LDD compiled unmodified
+# from kernelhwsrv/kernel/eka/drivers/locmedia, plus the port media PDD/device
+# glue over variant/qemu_ata.cpp.  Kernel-mode build, same flags as the kernel.
+ELOCD_INCLUDES := $(KERN_INCLUDES) -I$(QPORT)/variant -I$(EKA)/include/drivers -I$(EKA)/drivers/locmedia/traces
+
+build/elocd_port.o: genuine/elocd/elocd_port.cpp variant/qemu_variant.h | build
+	$(CXX) $(KERN_FLAGS) $(KERN_DEFS) $(ELOCD_INCLUDES) -c genuine/elocd/elocd_port.cpp -o $@
+
+build/elocd_locmedia.o: ../kernelhwsrv/kernel/eka/drivers/locmedia/locmedia.cpp | build
+	$(CXX) $(KERN_FLAGS) $(KERN_DEFS) $(ELOCD_INCLUDES) -c $< -o $@
+
+build/elocd_dmasupport.o: ../kernelhwsrv/kernel/eka/drivers/locmedia/dmasupport.cpp | build
+	$(CXX) $(KERN_FLAGS) $(KERN_DEFS) $(ELOCD_INCLUDES) -c $< -o $@
+
+# Port local-media file system (genuine FAT32 FSY).
+#
+# Genuine ESTART's compiled-in drive mapping (fileserver/estart/estart.cpp:1527)
+# mounts the local media drive through the FSY named "elocal"; this tree ships
+# the FAT32 file system (fileserver/sfat32, efat32.mmp) and no ELOCAL.FSY, and
+# the boot volume is FAT32.  The port therefore carries that genuine FSY as a
+# PE2 DLL image (genuine/efile/localfs, built from the genuine objects) inside
+# the kernel image - the ROM-resident-FSY arrangement a device has - and
+# variant/e32load.cpp loads it resident (PortLocalfsLoad).  The blob object is
+# what puts it in the image; the symbol names come from the input path.
+LOCALFS_FSY := genuine/build/LOCALFS.FSY
+
+$(LOCALFS_FSY): genuine/efile/localfs/build_local_fsy.py genuine/efile/localfs/localfs_glue.cpp genuine/efile/localfs/start.S genuine/efile/localfs/link_fsy.ld
+	python3 genuine/efile/localfs/build_local_fsy.py
+
+build/localfs_fsy.o: $(LOCALFS_FSY) | build
+	objcopy -I binary -O elf32-i386 -B i386 \
+	    --rename-section .data=.rodata,alloc,load,readonly,data,contents \
+	    $(LOCALFS_FSY) $@
+
 # Full Kern image: genuine nanokernel (knk) + genuine kernel (kern) + variant.
 # Scratch link first; promoted to boot target once it survives ResetEntry.
 KERNFULL_OBJS := build/multiboot.o build/bootcpu_gas.o build/bootmain_gas.o build/mmu_gas.o build/qemu_assp.o build/kernfull_glue.o build/kernfull_bootinfo.o build/qemu_variant_rom.o build/qemu_variant_asic.o build/qemu_variant_int.o build/qemu_pci.o build/qemu_ata.o build/qemu_ahci.o build/qemu_nic.o build/qemu_virtio_net.o build/qemu_virtio_blk.o build/qemu_virtio_rng.o build/qemu_display.o build/qemu_mouse.o build/qemu_netbridge.o build/qemu_fbblit.o build/qemu_audio.o build/qemu_audio_exec.o build/qemu_ps_exec.o build/qemu_xhci.o build/fat32.o build/e32load.o build/pd.o build/qemu_usb.o build/qemu_usb_ohci.o build/qemu_usb_ehci.o build/kern_shell.o $(KNK_OBJS) $(KERN_OBJS_1) $(KERN_OBJS_2) $(KERN_OBJS_3) $(KERN_OBJS_4)
 
 KERNFULL_OBJS += build/userfiles.o build/usercon.o
+KERNFULL_OBJS += build/elocd_port.o build/elocd_locmedia.o build/elocd_dmasupport.o
+KERNFULL_OBJS += build/localfs_fsy.o
 
 # Kernel-side r1_fs glue removed (docs/R1FS_GLUE_FEASIBILITY.md): the sole
 # in-kernel consumer was the Asic::Init3 mount block, now a direct
