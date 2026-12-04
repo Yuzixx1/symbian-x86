@@ -3871,6 +3871,123 @@ static void PortBctPanicFrameDump(DProcess* aProc)
             aProc ? (TUint)aProc->iId : 0u);
     }
 
+// [USERDES] TDesPanic raise-site dump for USER-category (e32panic.h TDesPanic)
+// panics on a user thread -- ph28b's gate: EIKSRVS::EikAppUiServerThread dies
+// USER 18 (ETDes16MaxLengthNegative) right after a CClientRepository::ConstructL
+// leave of -1, and the kernel-stack chain scan (PortPanicStackScan) only shows
+// kernel frames plus the EUSER veneer, because the EUSER raise frames
+// (::Panic us_utl.cpp:27 -> User::Panic -> Exec::ThreadKill) and the genuine
+// caller sit on the dying thread's USER stack, above the exec trap frame.
+// Same read-only iretd-frame mechanism as PortBctPanicFrameDump, but:
+//   - gated on the panic CATEGORY being exactly "USER" (TDesPanic is the only
+//     USER-category panic family; E32USER-CBase and KERN-EXEC do not match),
+//   - dumps up to 256 user-stack words (the raise frames, the descriptor ctor
+//     call arguments -- including any -1 length -- and the caller chain that
+//     symbolises offline against the "e32run: X resident code=<base>" map), and
+//   - scans the first 96 user-stack words as candidate TDes16 addresses with
+//     kumemget32 (the validated user read PortLdrShimDes16Data already uses on
+//     arbitrary client pointers, e32load.cpp:4717, pre-checked to the same
+//     0x1000..0x80000000 user window): a 16-bit modifiable descriptor under
+//     construction with the panicking negative maximum length has
+//     @1 (iMaxLength) with the sign bit set, so each candidate prints its
+//     @0 (type nibble + length), @1 (the negative max length) and @2 (iPtr for
+//     EPtr/EBufCPtr, inline buffer start for EBuf).  Reason 17/18 both come
+//     from constructions whose fields the base TDes16/TDesC16 ctor wrote
+//     before the __ASSERT_ALWAYS fired, so the object is decodable in place.
+// Cap: the first 6 USER-category raises only (a process-kill propagates the
+// same category/reason to sibling threads; those are not new raises).
+static void PortUserPanicFrameDump(DProcess* aProc, TInt aReason)
+    {
+    static TInt sUserDumpCount = 0;
+    if (sUserDumpCount >= 6)
+        return;
+    ++sUserDumpCount;
+    volatile TUint32 probe = 0;
+    const TUint esp = (TUint)(TLinAddr)&probe;
+    const TUint lim = (esp & ~0xfffu) + 0x1000u;   // end of the current page
+    for (TUint a = (esp + 3u) & ~3u; a + 20u <= lim; a += 4u)
+        {
+        const TUint32 eip  = *(const TUint32*)(TLinAddr)a;
+        const TUint32 cs   = *(const TUint32*)(TLinAddr)(a + 4);
+        const TUint32 efl  = *(const TUint32*)(TLinAddr)(a + 8);
+        const TUint32 uesp = *(const TUint32*)(TLinAddr)(a + 12);
+        const TUint32 ss   = *(const TUint32*)(TLinAddr)(a + 16);
+        if (cs == 0x1bu && ss == 0x23u && (efl & 2u) && !(efl & 0x20000u) &&
+            eip >= 0x100000u && eip < 0x8000000u &&
+            uesp >= 0x1000000u && uesp < 0x8000000u)
+            {
+            KPrintf("USERPANIC: #%d pid=%u reason=%d lr=%08x uesp=%08x\r\n",
+                    sUserDumpCount, aProc ? (TUint)aProc->iId : 0u,
+                    aReason, eip, uesp);
+            // Raw user stack, 16 words per line, up to the end of the page
+            // containing uesp (the page the thread was executing on -- mapped
+            // by construction, same bound as PortBctPanicFrameDump).
+            const TUint uend = (uesp & ~0xfffu) + 0x1000u;
+            TInt printed = 0;
+            for (TUint w = uesp; w + 4u <= uend && printed < 256;
+                 w += 4u, ++printed)
+                {
+                if ((printed & 15) == 0)
+                    KPrintf("USERPANIC: st +%03x:", w - uesp);
+                KPrintf(" %08x", *(const TUint32*)(TLinAddr)w);
+                if ((printed & 15) == 15)
+                    KPrintf("\r\n");
+                }
+            if (printed && (printed & 15))
+                KPrintf("\r\n");
+            // [USERDES] candidate descriptor decode: only for the negative-
+            // length TDes16/TDesC16 panic family (17/18), over the first 96
+            // user-stack words (the EUSER raise frames' argument area).
+            if (aReason == 17 || aReason == 18)
+                {
+                for (TInt i = 0; i < 96 && i < printed; ++i)
+                    {
+                    const TUint32 cand =
+                        *(const TUint32*)(TLinAddr)(uesp + 4u * (TUint)i);
+                    if (cand < 0x1000u || cand >= 0x80000000u)
+                        continue;
+                    TUint32 h0, h1, h2;
+                    kumemget32(&h0, (const TAny*)(TLinAddr)cand, 4);
+                    kumemget32(&h1, (const TAny*)(TLinAddr)(cand + 4u), 4);
+                    kumemget32(&h2, (const TAny*)(TLinAddr)(cand + 8u), 4);
+                    const TUint type = h0 >> 28;
+                    const TInt len = (TInt)(h0 & 0x0fffffffu);
+                    if ((h1 & 0x80000000u) && len >= 0 && len < 0x10000 &&
+                        type <= 7)
+                        KPrintf("USERDES: cand[%d] +%03x des=%08x w0=%08x "
+                                "(type=%x len=%d) w1=%08x (maxlen=%d) "
+                                "w2=%08x (ptr/buf)\r\n",
+                                i, 4 * i, cand, h0, type, len, h1,
+                                (TInt)h1, h2);
+                    }
+                // [USERMEM] dump 8 words at each plausible user-RAM pointer
+                // among the first 40 stack words (the CArrayFixFlat<TInt> of
+                // note line widths, the CFont, the wrapped-line arrays all sit
+                // in the process heap): same kumemget32 validation, excludes
+                // the user stack's own pages to avoid re-dumping the stack.
+                for (TInt i = 0; i < 40 && i < printed; ++i)
+                    {
+                    const TUint32 cand =
+                        *(const TUint32*)(TLinAddr)(uesp + 4u * (TUint)i);
+                    if (cand < 0x07000000u || cand >= 0x08000000u)
+                        continue;   // heap/data arena only, not stack/code
+                    if ((cand & ~0xfffu) == (uesp & ~0xfffu))
+                        continue;   // the stack page itself
+                    TUint32 m[8];
+                    kumemget32(m, (const TAny*)(TLinAddr)cand, sizeof(m));
+                    KPrintf("USERMEM: [%d] +%03x ptr=%08x: %08x %08x %08x "
+                            "%08x %08x %08x %08x %08x\r\n", i, 4 * i, cand,
+                            m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7]);
+                    }
+                }
+            return;
+            }
+        }
+    KPrintf("USERPANIC: #%d pid=%u reason=%d no user iretd frame on kernel "
+            "stack\r\n", sUserDumpCount, aProc ? (TUint)aProc->iId : 0u,
+            aReason);
+    }
+
 static TInt PortThreadKillTrace(TInt aHandle, TInt aType, TInt aReason,
                                 const TDesC8* aCategory)
     {
@@ -3954,6 +4071,12 @@ static TInt PortThreadKillTrace(TInt aHandle, TInt aType, TInt aReason,
         DProcess* p = TheCurrentThread ? TheCurrentThread->iOwningProcess : 0;
         if (PortIsBctestPaneCaller() || PortIsFbservPanic())
             PortBctPanicFrameDump(p);
+        // [USERDES] TDesPanic raise-site dump (category "USER", any process
+        // except the two PortBctPanicFrameDump already covers): user stack +
+        // candidate descriptor decode.  Read-only, additive.
+        else if (len == 4 && buf[0] == 'U' && buf[1] == 'S' &&
+                 buf[2] == 'E' && buf[3] == 'R')
+            PortUserPanicFrameDump(p, aReason);
         }
     {
     char cat[KMaxExitCategoryName + 1];

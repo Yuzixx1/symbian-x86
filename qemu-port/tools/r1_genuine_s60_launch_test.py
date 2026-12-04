@@ -391,6 +391,23 @@ CENREP_STAGE = [
     ("CENREP_10272619",
      PORT / "assets" / "cenrep" / "10272619.txt",
      "private/10202BE9/10272619.txt"),
+    # CENREP_101F8772: KCRUidCommonUi (genuine classicui CommonUi settings
+    # repository, uidName KCRUidCommonUi uidValue 0x101F8772, owner 0x10207218;
+    # classicui_plat/common_ui_settings_api/inc/CommonUiInternalCRKeys.h:22).
+    # The file is compiled from the genuine upstream CRML
+    # commonuis/CommonUi/conf/commonui_101F8772.crml (keys 0x1..0x5: int 0
+    # automatic-highlight rw, read-only int min-digits, and three read-only
+    # string keys, all reads always-pass) into the same UTF-16 text-repository
+    # format as the entries above.  ph29a measured the port failing TEN
+    # opens of this repository per boot: the file-server directory scan for
+    # 101F8772.TXT in \\private\\10202be9\\ never matches (file absent), the
+    # client CClientRepository::ConstructL leaves -1 ten times, and the last
+    # one propagates unhandled into the EIKSRV error alert whose avkon note
+    # layout then panics USER 18 (ETDes16MaxLengthNegative) in
+    # CEikLabel::SetBufferReserveLengthL -- the phase-29 gate.
+    ("CENREP_101F8772",
+     PORT / "assets" / "cenrep" / "101F8772.txt",
+     "private/10202BE9/101F8772.txt"),
 ]
 
 # Genuine Feature Manager ROM feature file (\private\10205054\, FEATMGR_STAGE):

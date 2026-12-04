@@ -2205,7 +2205,16 @@ TAny* REComSession::ResolveAndCreateImplL(TInt aServiceId,
 	TPckg<TEntry> dllPkg(dllInfo);
 
 // And call the server
-	User::LeaveIfError(SendReceive(aServiceId, TIpcArgs(&uids,&matchStrExtInfBuf,matchType,&dllPkg)));
+	// [ECOMCREATE] Observation-only trace (ph28): the CBase-47 cascade in the
+	// ph25c boot came from a create-implementation request the ECOM registry
+	// answered with KErrNotFound; this names the service id and the
+	// interface/implementation UIDs at every create so the missing registry
+	// piece is identifiable in one boot.  No behaviour change.
+	RDebug::Print(_L("ECOMCREATE: sid=%d iface=0x%08x implKey=0x%08x resolver=0x%08x"),
+	              aServiceId, aInterfaceUid.iUid, aInstanceKey.iUid, aResolverUid.iUid);
+	TInt ecomCreateErr = SendReceive(aServiceId, TIpcArgs(&uids,&matchStrExtInfBuf,matchType,&dllPkg));
+	RDebug::Print(_L("ECOMCREATE: sid=%d iface=0x%08x r=%d"), aServiceId, aInterfaceUid.iUid, ecomCreateErr);
+	User::LeaveIfError(ecomCreateErr);
 	CleanupStack::PopAndDestroy(&matchStrExtInfBuf);
 // delegate to LoadManager to instantiate the object
 	CGlobalData* globalData = CGlobalData::Instance();

@@ -327,6 +327,20 @@ PROVIDER_DEFS = [
     # cycle; appended last so no already-bound ordinal changes.
     ("form", TXTLOC / "textrendering" / "textformatting" / "eabi" /
      "FORMU.DEF"),
+    # PHASE-28: the genuine dialog engine.  EIKCDLG.MMP line 70 itself names
+    # eikdlg.lib (CEikDialog lives in EIKDLG.DLL, dlgsrc/EIKDIALG.CPP), but
+    # this provider was never listed, so every CEikDialog symbol in EIKCDLG
+    # fell to a zero-returning stub (61 of 63 entries in
+    # obj/eikcdlg_stubs.json).  Measured consequence (ph28a 80070-80208):
+    # CCoeScheduler::DisplayError -> AlertWin -> CEikAlertNotifier ->
+    # CEikAlert::ConstructL -> CEikDialog::ConstructSleepingDialogL [STUB,
+    # no BaseConstructL/CreateWindowL] -> Window().SetOrdinalPosition(0,
+    # ECoeWinPriorityAlwaysAtFront-1) on a never-constructed RWindow ->
+    # MWsClientClass::Write on a NULL iBuffer -> #PF -> KERN-EXEC -2 process
+    # death.  EIKDLG.DLL is resident (genuine/build/EIKDLG.DLL, 296 exports,
+    # loaded before EIKSRVS every boot) and imports no eikcdlg symbol, so no
+    # cycle; appended last so no already-bound ordinal changes.
+    ("eikdlg", EIKSTD / "EABI" / "EIKDLGU.DEF"),
 ]
 
 

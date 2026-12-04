@@ -1,80 +1,97 @@
-// baerrhan.h -- PORT GLUE, not upstream source.
+// baerrhan.h -- PORT GLUE: casefold-tree name for the BAFL error-handler
+// SDK header.  The uikon/eikalert builds' prefix headers force-include this
+// name, so it must exist in this tree.
 //
-// BAFL error handler + extended error record.  The tree ships no bafl and no
-// baerrhan.h, but CEikonEnv's error path and CEikAppUi::HandleError use
-// SExtendedError, CBaActiveScheduler and CBaErrorHandler.  Declarations only;
-// bodies are link stubs (genuine/uikon/build_uikon.py).
-#ifndef __BAERRHAN_H_STUB__
-#define __BAERRHAN_H_STUB__
+// PHASE-28 FIX (mechanism): this file used to INVENT a substitute
+// CBaActiveScheduler that declared no Error(TInt) override, no DisplayError,
+// wrong leave constants (KLeaveExit=-2 instead of -1003), a wrong
+// TErrorHandlerResponse order and a wrong SExtendedError layout.  Every
+// scheduler class compiled against it (CONE's CCoeScheduler, EIKCORE's
+// CLocalScheduler) therefore built a vtable whose CActiveScheduler::Error
+// slot held the EUSER DEFAULT that raises E32USER-CBase 47, so any RunL
+// leave in the EIKSRVS main thread killed the server (ph25c 80245-80296).
+// The declarations are now the GENUINE ones -- unmodified copies of
+// apputils/inc/BASCHED.H (via <basched.h>) and apputils/inc/BAERRHAN.H --
+// so the Error virtual binds to the genuine BAFL.DLL ordinal
+// (_ZNK18CBaActiveScheduler5ErrorEi, BAFLu.DEF @ 344) and a leave reaches
+// CBaActiveScheduler::Error -> DisplayError -> CCoeScheduler::DisplayError,
+// exactly as on a genuine device.  Upstream is compiled FROM, never written.
+#ifndef __BAERRHAN_PORT_INCLUDE__
+#define __BAERRHAN_PORT_INCLUDE__
 
-#include <e32std.h>
+#include <basched.h>
+
+// Copyright (c) 1997-2009 Nokia Corporation and/or its subsidiary(-ies).
+// All rights reserved.
+// This component and the accompanying materials are made available
+// under the terms of "Eclipse Public License v1.0"
+// which accompanies this distribution, and is available
+// at the URL "http://www.eclipse.org/legal/epl-v10.html".
+//
+// Initial Contributors:
+// Nokia Corporation - initial contribution.
+//
+// Contributors:
+//
+// Description:
+// Started by DWW, May 1997
+// Error handler
+// 
+//
+
+#if !defined(__BAERRHAN_H__)
+#define __BAERRHAN_H__
+
+#if !defined(__E32BASE_H__)
 #include <e32base.h>
+#endif
+/**
+@internalComponent
+*/
+#ifdef _UNICODE
+#define KUidBaflErrorHandlerValue KUidBaflErrorHandlerValue16
+#define KUidBaflErrorHandler KUidBaflErrorHandler16
+#else
+#define KUidBaflErrorHandlerValue KUidBaflErrorHandlerValue8
+#define KUidBaflErrorHandler KUidBaflErrorHandler8
+#endif
 
-/** Error-handling response requested by a UI handler (EIKON's error path). */
+
+/**
+@internalComponent
+*/
+const TInt KUidBaflErrorHandlerValue8=0x10000257;
+const TUid KUidBaflErrorHandler8={KUidBaflErrorHandlerValue8};
+const TInt KUidBaflErrorHandlerValue16=0x10003A13;
+const TUid KUidBaflErrorHandler16={KUidBaflErrorHandlerValue16};
+
+/**
+@internalComponent
+*/
 enum TErrorHandlerResponse
 	{
-	ENoDisplay = 0,
-	EAlertDisplay,
-	EQueryDisplay,
-	ENoDisplayNoReport,
-	EInfoDisplay,
 	EErrorNotHandled,
+	ENoDisplay,
+	EAlertDisplay,
+	EInfoDisplay
 	};
 
-/** Extended error information recorded by the active scheduler (BAFL). */
-class SExtendedError
-	{
+class CBaErrorHandler : public CBase
+/**
+deliberately *not* mixable - else couldn't be freely cast
+@internalComponent
+*/
+	{ 
 public:
-	enum TErrorType
-		{
-		ESystemStandard = 0,
-		ESystemCorruptFile,
-		ESystemCorruptResource,
-		ESystemCorruptSettingFile,
-		};
-
-	SExtendedError();
-
-	TUint32 iErrorNumber;
-	TInt iInformation;
-	TErrorType iErrorType;
-	TBuf8<1> iSpare;
-	TUid iComponent;
+	virtual TErrorHandlerResponse HandleError(TDes& aErrorText,TDes& aContextText)=0;
+	inline static TErrorHandlerResponse CallBack(TInt aErrorNumber,TDes& aErrorText,TDes& aContextText);
 	};
 
-// BAFL leave/error codes used by CONE's error path and view activation.
-const TInt KLeaveExit = -2;
-const TInt KLeaveWithoutAlert = -3;
-const TInt KErrExtended = -5000;
-const TInt KErrExtendedWithText = -5001;
-// A plain TInt, not a TUid: EIKON's error path switches on it.
-const TInt KUidBaflErrorHandlerValue = 0x101F8AC6;
-
-class CBaErrorHandler;
-
-/** Active scheduler with BAFL's extended-error support. */
-class CBaActiveScheduler : public CActiveScheduler
+inline TErrorHandlerResponse CBaErrorHandler::CallBack(TInt aErrorNumber,TDes& aErrorText,TDes& aContextText)
 	{
-public:
-	IMPORT_C CBaActiveScheduler();
-	IMPORT_C static const SExtendedError& ExtendedError();
-	IMPORT_C static void ExtendedError(const SExtendedError& aError);
-	IMPORT_C static void ResetExtendedError();
-	// BAFL scheduler extensions used by EIKON's exit path.
-	IMPORT_C static void Exit();
-	IMPORT_C static void LeaveNoAlert();
-	IMPORT_C static void DisplayExtendedError(const TUid& aComponent, TInt aError);
-	IMPORT_C static TInt DisplayExtendedError(TInt aError, TDes& aErrorText,
-	                                          TDes& aContextText);
-	};
+	return((CBaErrorHandler*)(aErrorNumber))->HandleError(aErrorText,aContextText);
+	}
 
-/** BAFL error handler: decides whether an error is reported and to whom. */
-class CBaErrorHandler
-	{
-public:
-	IMPORT_C static TErrorHandlerResponse CallBack(TUint32 aError,
-	                                               TDes& aErrorText,
-	                                               TDes& aContextText);
-	};
+#endif
 
-#endif // __BAERRHAN_H_STUB__
+#endif // __BAERRHAN_PORT_INCLUDE__

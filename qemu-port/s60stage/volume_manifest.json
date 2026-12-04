@@ -11,9 +11,9 @@
  "harnesses": {
   "r1_genuine_gui_boot_test.py": 117,
   "r1_genuine_s60_launch_test.py": 134,
-  "reported_dry_run_count": 134
+  "reported_dry_run_count": 135
  },
- "expected_entry_count": 135,
+ "expected_entry_count": 136,
  "entries": [
   {
    "source": "EUSER.DLL",
@@ -1674,6 +1674,19 @@
    ],
    "labels": [
     "CENREP_101F876E"
+   ]
+  },
+  {
+   "source": "assets/cenrep/101F8772.txt",
+   "fat": "private/10202BE9/101F8772.txt",
+   "harnesses": [
+    "s60"
+   ],
+   "groups": [
+    "cenrep"
+   ],
+   "labels": [
+    "CENREP_101F8772"
    ]
   },
   {

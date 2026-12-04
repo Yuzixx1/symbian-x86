@@ -462,12 +462,6 @@ _ZN9AknsUtils20SetAvkonSkinEnabledLEi:
     xor %eax, %eax
     ret
 .size _ZN9AknsUtils20SetAvkonSkinEnabledLEi, .-_ZN9AknsUtils20SetAvkonSkinEnabledLEi
-.globl _ZN9CdlEngine11GetFunctionE4TUidi
-.type _ZN9CdlEngine11GetFunctionE4TUidi, @function
-_ZN9CdlEngine11GetFunctionE4TUidi:
-    xor %eax, %eax
-    ret
-.size _ZN9CdlEngine11GetFunctionE4TUidi, .-_ZN9CdlEngine11GetFunctionE4TUidi
 .globl _ZNK12RAknUiServer11BlankScreenEv
 .type _ZNK12RAknUiServer11BlankScreenEv, @function
 _ZNK12RAknUiServer11BlankScreenEv:

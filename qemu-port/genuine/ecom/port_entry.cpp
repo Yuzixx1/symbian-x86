@@ -17,21 +17,23 @@
 extern int E32Main();
 
 // The static constructor array, bracketed by link_exe_ecom.ld inside .data.
+// The constructors are RUN by user/start.S's _start (weak
+// __init_array_start/__init_array_end walk) before app_main -- the
+// port-wide app-entry mechanism.  Do NOT walk them here as well: that
+// would run every initialiser twice.  The count below stays as a
+// diagnostic: it walks without calling, so the marker still names how
+// many constructors the image carries.
 extern "C" void (*__init_array_start)(void);
 extern "C" void (*__init_array_end)(void);
 
 extern "C" int app_main(void)
 	{
-	// Count first, so the marker survives a constructor that faults.
+	// Count only (no calls): start.S already ran them.
 	int count = 0;
 	void (**f)(void) = &__init_array_start;
 	for (; f < &__init_array_end; ++f)
 		if (*f)
 			++count;
 	RDebug::Printf("[ECOMDIAG] static constructors=%d\r\n", count);
-
-	for (f = &__init_array_start; f < &__init_array_end; ++f)
-		if (*f)
-			(*f)();
 	return E32Main();
 	}

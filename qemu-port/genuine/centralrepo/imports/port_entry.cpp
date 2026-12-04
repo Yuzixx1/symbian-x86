@@ -2,10 +2,10 @@
 //
 // The genuine server entry is E32Main() in cenrepsrv/main.cpp; the reference
 // image's CRTL startup runs the image's C++ static initialisers and then calls
-// it.  This port's loader enters through qemu-port/user/start.S, which calls
-// app_main(), so that is what this file supplies: the startup the CRTL would
-// have done (run the constructors link_exe_centralrepo.ld keeps in .data, the
-// same shape genuine/ecom/port_entry.cpp uses), then the genuine entry.
+// it.  This port's loader enters through qemu-port/user/start.S, whose _start
+// now runs the constructors itself (the weak __init_array_start/
+// __init_array_end walk, the port-wide app-entry mechanism), then calls
+// app_main(), so this file no longer runs them -- only counts them.
 //
 // Running them is not optional: TServerResources::iOwnerIdLookUpTable
 // (srvres.h) is a static RArray and its constructor is the only thing that
@@ -27,16 +27,12 @@ extern "C" void (*__init_array_end)(void) = 0;
 
 extern "C" int app_main(void)
 	{
-	// Count first, so the marker survives a constructor that faults.
+	// Count only (no calls): start.S already ran the constructors.
 	int count = 0;
 	void (**f)(void) = &__init_array_start;
 	for (; f < &__init_array_end; ++f)
 		if (*f)
 			++count;
 	RDebug::Printf("[CENREPDIAG] static constructors=%d\r\n", count);
-
-	for (f = &__init_array_start; f < &__init_array_end; ++f)
-		if (*f)
-			(*f)();
 	return E32Main();
 	}

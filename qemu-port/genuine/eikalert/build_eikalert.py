@@ -372,6 +372,17 @@ PROVIDER_DEFS = [
     ("eikcdlg", EIKSTD / "EABI" / "EIKCDLGU.DEF"),
     ("avkon", UPUI / "AvKon" / "EABI" / "AVKONU.def"),
     ("aknnotify", UPUI / "AvKon" / "EABI" / "AknNotifyU.DEF"),
+    # The genuine CDL engine (genuine/build/CDLENGINE.DLL, from
+    # genuine/akngraphics/cdl/build_cdlengine.py): the provider whose
+    # CdlEngineU.DEF ordinals the loader binds for CdlEngine calls.  Before
+    # this provider EIKSRVUI's CdlEngine::GetFunction import was a
+    # zero-returning link stub, so CEikServAppUi::LoadBitmapCursorsL's
+    # AknLayoutScalable_Avkon::cursor_primary_pane() (GetFunction
+    # uid=0x1020384e api=0x7ce then `call *%eax`) jumped to NULL and the
+    # #PF at eip=0 killed EikAppUiServerThread -- the same binding avkon,
+    # uikon, eikctl, aknskins and fontprovider already carry.
+    ("cdlengine", UIRES / "layouts" / "cdl" / "CdlEngine" / "EABI" /
+     "CdlEngineU.DEF"),
     ("estor", PDATA / "persistentstorage" / "store" / "eabi" / "estor3.def"),
     ("centralrepository", PDATA / "persistentstorage" / "centralrepository" /
      "eabi" / "CENTRALREPOSITORYU.DEF"),
