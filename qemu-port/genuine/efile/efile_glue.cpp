@@ -23,8 +23,11 @@
 extern "C" int app_main(void);
 extern "C" void process_exit(int) __attribute__((noreturn));
 GLREF_C TInt E32Main();
-extern "C" void (*__init_array_start)(void);
-extern "C" void (*__init_array_end)(void);
+// The genuine static constructors (none in this image today: its .init_array
+// is empty; the bounds remain for any future source that adds one) are RUN by
+// user/start.S's _start (weak __init_array_start/__init_array_end walk)
+// before app_main -- the port-wide app-entry mechanism.  Do NOT walk them
+// here as well: that would run every initialiser twice.
 extern "C" void* __dso_handle = 0;
 extern "C" void EfileInstallHeap(void);
 
@@ -458,8 +461,6 @@ extern "C" int app_main(void)
         return 0;
         }
     EfileInstallHeap();
-    for (void (**f)(void) = &__init_array_start; f != &__init_array_end; ++f)
-        (*f)();
     EfileLogSystemDrive();
     RDebug::Printf("EFILE: genuine file server starting\r\n");
     TInt r = E32Main();

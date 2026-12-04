@@ -15,9 +15,10 @@ extern "C" int app_main(void);
 extern "C" void process_exit(int) __attribute__((noreturn));
 
 GLREF_C TInt E32Main();   // genuine estartmain.cpp / ts_main.cpp entry point
-
-extern "C" void (*__init_array_start)(void);
-extern "C" void (*__init_array_end)(void);
+// The genuine static constructors are RUN by user/start.S's _start (weak
+// __init_array_start/__init_array_end walk) before app_main -- the
+// port-wide app-entry mechanism.  Do NOT walk them here as well: that
+// would run every initialiser twice.
 
 #ifndef APP_TAG
 #define APP_TAG "genuine"
@@ -44,8 +45,6 @@ static void ensure_thread_heap()
 
 extern "C" int app_main(void)
 	{
-	for (void (**f)(void) = &__init_array_start; f != &__init_array_end; ++f)
-		(*f)();
 	RDebug::Printf(APP_TAG ": genuine E32 image loaded, E32Main starting (EUSER ord 915)");
 	ensure_thread_heap();
 	TInt r = E32Main();
