@@ -17,9 +17,27 @@ __pycache__/
 # Upstream tree: shallow clone with its own history; consume it as a
 # submodule (see root README) rather than vendoring it here.
 /kernelhwsrv/
+# Genuine Symbian source clones (separate history, read-only for builds).
+/upstream-symbian/
 
 # P0 hygiene (PLAN_OVERNIGHT_WAVE1): stray 0-byte capture artifact
 /qemu-port/9
 
 # Free-license game data staged from user drop-off (policy D2): never commit.
 /qemu-port/wads/
+
+# syb run evidence and blob store (COORDINATION_SYSTEM_DESIGN §2.2/§2.4):
+# generated per-run, must never become repo dirt.
+/qemu-port/.sybian/runs/
+/qemu-port/.sybian/blobs/
+
+# Port build by-products: object/ELF trees, preprocessed resources and generated
+# import thunks.  Source of record is the component builder plus the read-only
+# upstream tree, so none of this belongs in history.
+/qemu-port/genuine/*/obj/
+# Stray duplicate of the canonical asset pack input under resources/desktop/.
+/qemu-port/genuine/desktop/symbian_assets.raw
+
+# Scratch working areas (throwaway probes and extractions, not project content).
+/.scratch_x6wall/
+/scratchpad/

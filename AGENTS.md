@@ -143,6 +143,26 @@ same component names, file layout, APIs, E32/DLL/server shape, and conventions.
   after `edisp` + window gate) → EUSER shim; netstack **never**. Full inventory:
   `docs/REMAINING_SHIMS_AUDIT.md`.
 
+## QEMU slot and run evidence — `syb` (coordination design, Steps 1 + 7)
+
+- Run every harness through the wrapper: from `qemu-port/`,
+  `python3 .sybian/bin/syb run -- python3 tools/<harness>.py`. It takes the
+  `flock` on `.sybian/qemu-slot.lock` for lock-free harnesses (harnesses that
+  lock themselves are detected and left to own the lock), namespaces
+  artifacts per run, tees output, and writes `verdict.json` with rows,
+  counts, exit code and hashes. `syb boot` is an alias.
+- Never boot QEMU outside the wrapper and never take the slot lock yourself;
+  `syb` refuses with exit 75 while the slot is busy or a foreign QEMU runs,
+  naming the holder and the alternatives.
+- Quote test numbers only as `<value> (<run_id>)` from
+  `.sybian/runs/<run_id>/verdict.json`; a bare remembered number is an
+  unreviewed claim.
+- `.sybian/runs/` and `.sybian/blobs/` are gitignored generated evidence;
+  the last `SYBIAN_RUNS_KEEP` (default 5) runs are kept, and runs cited by
+  docs are never pruned. See `qemu-port/.sybian/README.md` §3.
+- Not built yet — do not cite as existing: `syb claim`, `syb ckpt`,
+  `syb fact`, the evidence ledger (design steps 3–5).
+
 ## Working style
 
 - Follow the standing subagent/model rules in the global
