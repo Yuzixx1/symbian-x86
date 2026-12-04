@@ -286,6 +286,15 @@ def build_programs_image(work):
 BIOS_CFG = """serial --unit=0 --speed=115200
 terminal_input serial console
 terminal_output serial console
+# Boot splash (stand-in, see assets/splash.png — genuine Eon SQUASHED.BDF
+# glyph shapes, not Nokia art). Needs gfxterm on the graphics output to be
+# visible; serial console stays enabled for the headless workflow.
+insmod all_video
+insmod font
+insmod png
+set gfxmode=640x480
+terminal_output gfxterm serial console
+background_image /boot/grub/splash.png
 set timeout=10
 set default=0
 # End-user E32 programs are on this ISO as /programs.img (FAT32, MBR at 0).
@@ -377,9 +386,23 @@ def main():
          os.path.join(iso_root, "boot", "grub", "boot.img"),
          "-p", "(cd)/boot/grub",
          "biosdisk", "iso9660", "multiboot", "normal", "configfile",
-         "echo", "serial", "terminal"])
+         "echo", "serial", "terminal",
+         # splash support (BIOS_CFG insmods these; extras are on disc too)
+         "all_video", "font", "png", "gfxterm", "gfxterm_background"])
     shutil.copyfile(FULL, os.path.join(iso_root, "boot", "kernfull.elf"))
     shutil.copyfile(NANO, os.path.join(iso_root, "boot", "nano.elf"))
+
+    # Splash: generated stand-in (no Nokia art), rendered from the genuine
+    # Eon SQUASHED.BDF reference font. Optional: a missing file only drops
+    # the background image, never fails the build (grub.cfg guards it).
+    splash = os.path.join(QPORT, "assets", "splash.png")
+    splash_staged = os.path.isfile(splash)
+    if splash_staged:
+        shutil.copyfile(splash, os.path.join(iso_root, "boot", "grub",
+                                             "splash.png"))
+    else:
+        print("SPLASH: WARN assets/splash.png missing; GRUB will print an "
+              "error for background_image but the menu still works")
 
     # UEFI GRUB: served off the ISO9660 side (firmware boots BOOTX64.EFI from
     # the FAT image, but GRUB only ever sees the CD as (cd0)). Early config
@@ -393,7 +416,11 @@ def main():
                 "configfile /boot/grub/grub.cfg\n")
     run(["grub2-mkimage", "-O", "x86_64-efi", "-o", efi_core,
          "-p", "/boot/grub", "-c", efi_early,
-         "iso9660", "search", "multiboot", "normal", "configfile", "echo"])
+         "iso9660", "search", "multiboot", "normal", "configfile", "echo",
+         # The shared grub.cfg (with the splash lines) is configfiled from
+         # efi_early.cfg and there is no x86_64-efi mod dir on the ISO, so
+         # every module the splash needs must be embedded here.
+         "all_video", "font", "png", "gfxterm", "gfxterm_background"])
     with open(efi_core, "rb") as f:
         core = f.read()
     efi_img = os.path.join(work, "efiboot.img")
@@ -416,6 +443,9 @@ def main():
                      "/BOOT/GRUB/GRUB.CFG;1", rr_name="grub.cfg")
         iso.add_file(os.path.join(iso_root, "boot", "grub", "boot.img"),
                      "/BOOT/GRUB/BOOT.IMG;1", rr_name="boot.img")
+        if splash_staged:
+            iso.add_file(os.path.join(iso_root, "boot", "grub", "splash.png"),
+                         "/BOOT/GRUB/SPLASH.PNG;1", rr_name="splash.png")
         for name in os.listdir(os.path.join(iso_root, "boot", "grub", "i386-pc")):
             iso.add_file(os.path.join(iso_root, "boot", "grub", "i386-pc", name),
                          f"/BOOT/GRUB/I386PC/{name.upper()};1", rr_name=name)

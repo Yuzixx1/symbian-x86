@@ -62,6 +62,11 @@ def seeded(path, mb):
     e32 = os.path.join(here, "..", "build", "hello.e32")
     if os.path.exists(e32):
         run("mcopy", "-i", f"{path}@@2048S", e32, "::HELLO.E32")
+    # Heap bootstrap: the loader force-loads \EUSER.DLL for any image with
+    # iHeapMin > 0, so stage the genuine DLL when present.
+    euser = os.path.join(here, "..", "EUSER.DLL")
+    if os.path.exists(euser):
+        run("mcopy", "-i", f"{path}@@2048S", euser, "::EUSER.DLL")
     run("mdir", "-i", f"{path}@@2048S", "::")
     print(f"SEEDED: {path} ({mb}MB)")
 

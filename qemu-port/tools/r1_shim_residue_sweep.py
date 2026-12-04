@@ -147,6 +147,33 @@ TOKENS = (
     ("portfilesrv", re.compile(r"\bportfilesrv\b", re.IGNORECASE), "portfilesrv staging path"),
 )
 
+# Required literal substrings, one per TOKENS regex above (same order). A file
+# can only match a token if its FULL text contains at least one of these, so an
+# any() pre-filter can skip the per-line regex loop for unrelated files. For the
+# re.IGNORECASE tokens the literal is lowercased and matched against `low`; the
+# case-sensitive tokens are matched verbatim against `text` (a lowercase hit in
+# `low` is harmless -- it only makes the pre-filter more conservative, never
+# weaker). KEEP IN LOCKSTEP WITH TOKENS: the assert fails loudly if a token is
+# added/removed without its fragment, so a future token cannot silently slip
+# past the pre-filter (which would hide residue rather than change the verdict).
+FRAGMENTS = frozenset({
+    "winsrv.c",            # \bwinsrv\.c\b
+    "wsclient.",           # \bwsclient\.(?:c|h)\b
+    "guishost.h",          # \bguishost\.h\b
+    "qemu_windowsrv",      # \bqemu_windowsrv\b
+    "qemu_gui_exec",       # \bqemu_gui_exec\b
+    "r1_service_host",     # \br1_service_host\b
+    "r1_service_state",    # \br1_service_state\b
+    "r1_fs_",              # \br1_fs_[A-Za-z0-9_]+\b
+    "R1_FS_",              # \bR1_FS_[A-Z0-9_]+\b (case-sensitive)
+    "PORTFILES.RV.E32",    # \bPORTFILES\.RV\.E32\b (case-sensitive)
+    "portfilesrv.exe",     # \bPORTFILESRV\.EXE\b (IGNORECASE -> low)
+    "portfilesrv",         # \bportfilesrv\b (IGNORECASE -> low)
+})
+assert len(FRAGMENTS) == len(TOKENS), (
+    "FRAGMENTS must carry exactly one literal per TOKENS regex; "
+    "update it when TOKENS changes")
+
 GROUP_ORDER = ("winsrv/gui", "svchost", "r1_fs", "portfilesrv")
 
 # Explicit, reviewed exceptions. (path_regex, line_regex|None, reason).
@@ -249,11 +276,25 @@ def strip_c_like(line: str, in_block: bool) -> tuple[str, bool]:
     return "".join(out), in_block
 
 
+def is_generated_dir(rel_dir: str) -> bool:
+    """Generated build/header-farm dir, identified by path relative to PORT.
+
+    Name-based exclusion cannot do this: real headers live in ./inc,
+    host-tools/rcomp/inc and genuine/uikon/inc. Only the build output tree
+    (.../obj) and the generated header farm (.../imports/inc) are pruned.
+    """
+    return rel_dir.endswith("/obj") or "/imports/inc" in rel_dir
+
+
 def iter_scan_files():
     """Yield (path, kind) for every text file in scope, deterministically."""
     found: list[tuple[Path, str]] = []
     for root, dirs, files in os.walk(PORT):
-        dirs[:] = sorted(d for d in dirs if d not in EXCLUDED_DIRS)
+        dirs[:] = sorted(
+            d for d in dirs
+            if d not in EXCLUDED_DIRS
+            and not is_generated_dir((Path(root) / d).relative_to(PORT).as_posix())
+        )
         for name in sorted(files):
             if name in EXCLUDED_FILE_NAMES:
                 continue
@@ -353,6 +394,12 @@ def sweep() -> dict:
                              "text": "", "detail": f"unreadable scan target: {exc}"})
             continue
         in_block = False
+        # Fast pre-filter (non-weakening): every token regex contains one of
+        # these literal fragments, so a file with none of them can produce no
+        # finding, advisory or allowed-comment line. Skip its per-line regex loop.
+        low = text.lower()
+        if not any(f in text or f in low for f in FRAGMENTS):
+            continue
         for lineno, raw in enumerate(text.splitlines(), 1):
             if fkind == "build":
                 code = strip_build_comment(raw)

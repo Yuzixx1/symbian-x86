@@ -14,6 +14,9 @@ from pathlib import Path
 
 import test_cli
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+EUSER_DLL = os.path.join(ROOT, 'EUSER.DLL')
+
 # PID-unique artifacts: concurrent stress runs must never share a serial log.
 _STAMP = str(os.getpid())
 test_cli.DISK = f'/tmp/opencode/cp4_stress_{_STAMP}.img'
@@ -186,6 +189,10 @@ def main():
     for name in ('IPCSRV', 'IPCCLI', 'CPSTRESS', 'KILLPROC'):
         subprocess.run(['mcopy', '-o', '-i', test_cli.DISK + '@@2048S',
                         f'build/user/{name}.E32', f'::{name}.E32'], check=True)
+    # Heap bootstrap: the loader force-loads \EUSER.DLL for any image with
+    # iHeapMin > 0 (IPCSRV.E32 heapMin=156); stage it like the other harnesses.
+    subprocess.run(['mcopy', '-o', '-i', test_cli.DISK + '@@2048S',
+                    EUSER_DLL, '::EUSER.DLL'], check=True)
 
     with open(LOG, 'wb') as log:
         LOG_FH = log
