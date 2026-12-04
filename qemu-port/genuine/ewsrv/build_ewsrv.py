@@ -107,7 +107,13 @@ def main():
         objs.append(obj)
     start = PORT / "user/start.S"
     start_obj = BUILD / "start.o"
-    if not start_obj.exists() or start.stat().st_mtime > start_obj.stat().st_mtime:
+    # Shared dependency-keyed cache (tools/genuine_build.py): a plain .s
+    # writes no -MD closure, so the object stays always-stale -- compiled
+    # fresh every build instead of trusted on source mtime alone.
+    sys.path.insert(0, str(PORT / "tools"))
+    import genuine_build as gb
+    if gb.object_is_stale(start_obj, ["gcc", "-m32", "-c", str(start),
+                                      "-o", str(start_obj)]):
         r = run("gcc", "-m32", "-c", str(start), "-o", str(start_obj))
         if r.returncode:
             raise SystemExit("start.S compile failed")

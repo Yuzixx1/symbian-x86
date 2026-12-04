@@ -14,13 +14,13 @@ extern "C" void process_exit(int) __attribute__((noreturn));
 
 GLREF_C TInt E32Main();   // genuine nonnga/SERVER/WSTOP.CPP entry point
 
-extern "C" void (*__init_array_start)(void);
-extern "C" void (*__init_array_end)(void);
-
 extern "C" int app_main(void)
 	{
-	for (void (**f)(void) = &__init_array_start; f != &__init_array_end; ++f)
-		(*f)();
+	// The C++ static constructors that link_wserv.ld folds into .data are
+	// run by user/start.S's _start (weak __init_array_start/__init_array_end
+	// walk) before app_main is called -- the port-wide app-entry mechanism
+	// every image built this way shares.  Do NOT walk them here as well:
+	// that would run every initialiser twice.
 	// The allocator the genuine server sees: WSERV's first allocating
 	// statement is `iServer=CWindowServer::NewL()` (WSTOP.CPP:401) ->
 	// `new(ELeave) CWindowServer` (SERVER.CPP:633, User::AllocZL(0xbc)), and

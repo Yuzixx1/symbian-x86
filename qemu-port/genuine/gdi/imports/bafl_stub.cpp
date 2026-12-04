@@ -16,11 +16,11 @@
 // ---------------------------------------------------------------------------
 // BAFL
 // ---------------------------------------------------------------------------
-TInt BaflUtils::NearestLanguageFile(RFs&,TFileName&)
+TInt BaflUtils::NearestLanguageFile(const RFs&,TFileName&)
 	{ User::Leave(KErrNotSupported); return KErrNone; }
 TInt BaflUtils::NearestLanguageFile(RFs&,TFileName&,TBool)
 	{ User::Leave(KErrNotSupported); return KErrNone; }
-TBool BaflUtils::FileExists(RFs&,const TDesC&)
+TBool BaflUtils::FileExists(const RFs&,const TDesC&)
 	{ return EFalse; }
 
 // ---------------------------------------------------------------------------

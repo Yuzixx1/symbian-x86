@@ -17,6 +17,14 @@
 //     32-bit byte count followed by the bytes, identically on both sides;
 //   * nothing here fabricates a store, a file or a stream id -- there is no
 //     ESTOR in this tree to persist to.
+//
+// [PH27] MStreamBuf now carries the GENUINE virtual interface (see the
+// header): genuine ESTOR.DLL code -- imported by bitgdi/gdi -- dispatches
+// DoReadL(TAny*,TInt) at vtable slot 2 and DoWriteL(const TAny*,TInt) at
+// slot 5 on buffers THIS file constructs, so the slot order here is ABI,
+// not style.  The defaults below leave KErrNotSupported for the
+// capabilities these buffers do not have, exactly like the genuine
+// MStreamBuf defaults in USTRM/US_STRM.CPP.
 #include <e32std.h>
 #include <e32base.h>
 #include <e32svr.h>
@@ -41,13 +49,58 @@ namespace
 		}
 	}
 
-// --- MStreamBuf ------------------------------------------------------------
-MStreamBuf::~MStreamBuf()
+// --- MStreamBuf: genuine defaults (US_STRM.CPP shape) ----------------------
+void MStreamBuf::DoRelease()
 	{
 	}
 
+void MStreamBuf::DoSynchL()
+	{
+	}
+
+TInt MStreamBuf::DoReadL(TAny*, TInt)
+	{
+	User::Leave(KErrNotSupported);
+	return 0;
+	}
+
+TInt MStreamBuf::DoReadL(TDes8&, TInt, TRequestStatus&)
+	{
+	User::Leave(KErrNotSupported);
+	return 0;
+	}
+
+TStreamTransfer MStreamBuf::DoReadL(MStreamInput&, TStreamTransfer)
+	{
+	User::Leave(KErrNotSupported);
+	return TStreamTransfer(0);
+	}
+
+void MStreamBuf::DoWriteL(const TAny*, TInt)
+	{
+	User::Leave(KErrNotSupported);
+	}
+
+TInt MStreamBuf::DoWriteL(const TDesC8&, TInt, TRequestStatus&)
+	{
+	User::Leave(KErrNotSupported);
+	return 0;
+	}
+
+TStreamTransfer MStreamBuf::DoWriteL(MStreamOutput&, TStreamTransfer)
+	{
+	User::Leave(KErrNotSupported);
+	return TStreamTransfer(0);
+	}
+
+TStreamPos MStreamBuf::DoSeekL(TMark, TStreamLocation, TInt)
+	{
+	User::Leave(KErrNotSupported);
+	return TStreamPos(0);
+	}
+
 // --- descriptor buffers ----------------------------------------------------
-TInt TDesReadBuf::DoRead(TAny* aPtr, TInt aLength)
+TInt TDesReadBuf::DoReadL(TAny* aPtr, TInt aLength)
 	{
 	if (!iDes)
 		return 0;
@@ -60,7 +113,26 @@ TInt TDesReadBuf::DoRead(TAny* aPtr, TInt aLength)
 	return n;
 	}
 
-void TDesWriteBuf::DoWrite(const TAny* aPtr, TInt aLength)
+TStreamPos TDesReadBuf::DoSeekL(TMark, TStreamLocation aLocation, TInt anOffset)
+	{
+	if (!iDes)
+		return TStreamPos(0);
+	switch (aLocation)
+		{
+	case EStreamEnd:
+		iPos = iDes->Length() + anOffset;
+		break;
+	case EStreamMark:
+		iPos += anOffset;
+		break;
+	default:
+		iPos = anOffset;
+		break;
+		}
+	return TStreamPos(iPos);
+	}
+
+void TDesWriteBuf::DoWriteL(const TAny* aPtr, TInt aLength)
 	{
 	if (!iDes || aLength <= 0)
 		return;
@@ -76,8 +148,27 @@ void TDesWriteBuf::DoWrite(const TAny* aPtr, TInt aLength)
 		iDes->SetLength(iPos);
 	}
 
+TStreamPos TDesWriteBuf::DoSeekL(TMark, TStreamLocation aLocation, TInt anOffset)
+	{
+	if (!iDes)
+		return TStreamPos(0);
+	switch (aLocation)
+		{
+	case EStreamEnd:
+		iPos = iDes->Length() + anOffset;
+		break;
+	case EStreamMark:
+		iPos += anOffset;
+		break;
+	default:
+		iPos = anOffset;
+		break;
+		}
+	return TStreamPos(iPos);
+	}
+
 // --- CBufBase buffer -------------------------------------------------------
-TInt CBufStreamBuf::DoRead(TAny* aPtr, TInt aLength)
+TInt CBufStreamBuf::DoReadL(TAny* aPtr, TInt aLength)
 	{
 	if (!iBuf)
 		return 0;
@@ -90,7 +181,7 @@ TInt CBufStreamBuf::DoRead(TAny* aPtr, TInt aLength)
 	return n;
 	}
 
-void CBufStreamBuf::DoWrite(const TAny* aPtr, TInt aLength)
+void CBufStreamBuf::DoWriteL(const TAny* aPtr, TInt aLength)
 	{
 	if (!iBuf || aLength <= 0)
 		return;
@@ -101,6 +192,25 @@ void CBufStreamBuf::DoWrite(const TAny* aPtr, TInt aLength)
 		buf->ExpandL(iPos, iPos + aLength - buf->Size());
 	buf->Write(iPos, aPtr, aLength);
 	iPos += aLength;
+	}
+
+TStreamPos CBufStreamBuf::DoSeekL(TMark, TStreamLocation aLocation, TInt anOffset)
+	{
+	if (!iBuf)
+		return TStreamPos(0);
+	switch (aLocation)
+		{
+	case EStreamEnd:
+		iPos = iBuf->Size() + anOffset;
+		break;
+	case EStreamMark:
+		iPos += anOffset;
+		break;
+	default:
+		iPos = anOffset;
+		break;
+		}
+	return TStreamPos(iPos);
 	}
 
 // --- RReadStream -----------------------------------------------------------
@@ -118,7 +228,7 @@ TInt RReadStream::ReadL(TAny* aPtr, TInt aLength)
 	// Raw form: returns the byte count actually read (may be short at EOF);
 	// the typed readers below go through ReadExactL, which leaves on a short
 	// read instead of accepting a truncated message.
-	return iBuf ? iBuf->DoRead(aPtr, aLength) : 0;
+	return iBuf ? iBuf->ReadL(aPtr, aLength) : 0;
 	}
 
 TInt8 RReadStream::ReadInt8L()
@@ -225,7 +335,7 @@ RWriteStream::RWriteStream() : iBuf(0), iPushed(0), iHasPushed(EFalse)
 void RWriteStream::WriteL(const TAny* aPtr, TInt aLength)
 	{
 	if (iBuf)
-		iBuf->DoWrite(aPtr, aLength);
+		iBuf->WriteL(aPtr, aLength);
 	}
 
 void RWriteStream::WriteInt8L(TInt8 aValue)

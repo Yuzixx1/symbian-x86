@@ -52,9 +52,16 @@ CLASSICUI = UP / "oss.FCL.sf.mw.classicui"
 APPSUPPORT = UP / "oss.FCL.sf.mw.appsupport"
 KH = REPO / "kernelhwsrv"
 
-# (provider key, genuine EABI def) -- resolution order.
+# (provider key, genuine EABI def) -- resolution order.  [ph31] fbscli joins:
+# the probe now loads the genuine AVKON icon MBM through CFbsBitmap::Load
+# (FBSCLI2U.DEF ordinals; FBSCLI.DLL is a staged resident provider).
 PROVIDER_DEFS = [
     ("euser", EKA / "bx86gcc" / "euseru.def"),
+    # gdi: TFontSpec ctor + the CFont metric wrappers (GDI2U.def @169/@224/
+    # @310/@311/@314; none trapped in the resident GDI.DLL's gdi_traps.json).
+    ("gdi", GRAPHICS / "graphicsdeviceinterface" / "gdi" / "eabi" / "GDI2U.def"),
+    ("fbscli", UP / "oss.FCL.sf.os.graphics" / "fbs" / "fontandbitmapserver" /
+     "eabi" / "FBSCLI2U.DEF"),
     ("ws32", GRAPHICS / "windowing" / "windowserver" / "eabi" / "WS322U.DEF"),
 ]
 

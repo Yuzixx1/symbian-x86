@@ -287,7 +287,8 @@ def compiler_for(src):
     raise ValueError(f"unknown source extension: {src}")
 
 
-def compile_one(src, obj, incs, defines, extra=(), flags=None):
+def compile_command(src, obj, incs, defines, extra=(), flags=None):
+    """The exact compile argv for src->obj (the object-cache key half)."""
     cc = compiler_for(src)
     # -include/asm-level extras only make sense for C++: force-including a C++
     # header into C (user/runtime.c) or into asm (user/start.S) does not parse.
@@ -297,7 +298,20 @@ def compile_one(src, obj, incs, defines, extra=(), flags=None):
     cmd += [f"-I{i}" for i in incs]
     cmd += [f"-D{d}" for d in defines]
     cmd += ["-c", str(src), "-o", str(obj)]
-    r = run(*cmd)
+    return cmd
+
+
+def compile_one(src, obj, incs, defines, extra=(), flags=None):
+    """Compile src->obj through the shared dependency-keyed cache.
+
+    The shared helper (gb.object_is_stale/gb.compile_cached) keys the cache
+    on the compile command plus the CONTENT of the include closure the
+    compiler itself reports (-MD), so a changed header -- the s32strm.h ABI
+    fix -- rebuilds every object that includes it.  Source mtime alone was
+    the PHASE-30 defect: the header fix could not ride along.
+    """
+    cmd = compile_command(src, obj, incs, defines, extra, flags)
+    r = gb.compile_cached(obj, cmd, run)
     if r.returncode:
         raise SystemExit(f"compile failed: {src}")
 
@@ -433,7 +447,9 @@ def build_module(name, mod, compile_only=False):
     stamp.write_text(stamp_text)
     for i, src in enumerate(sources):
         obj = OBJ / f"{name}_{src.stem}_{i}.o"
-        if not obj.exists() or obj.stat().st_mtime < src.stat().st_mtime:
+        cmd = compile_command(src, obj, incs, defines,
+                              mod.get("extra_flags", ()), flags)
+        if gb.object_is_stale(obj, cmd):
             print(f"[{name}] compile {src.name}", flush=True)
             compile_one(src, obj, incs, defines, mod.get("extra_flags", ()), flags)
         objs.append(obj)
@@ -471,7 +487,9 @@ def build_module(name, mod, compile_only=False):
         for src in (PORT / "user" / "start.S", PORT / "user" / "runtime.c",
                     HERE / "wserv_glue.cpp"):
             obj = OBJ / f"{name}_port_{src.stem}.o"
-            if not obj.exists() or obj.stat().st_mtime < src.stat().st_mtime:
+            cmd = compile_command(src, obj, incs, defines,
+                                  mod.get("extra_flags", ()))
+            if gb.object_is_stale(obj, cmd):
                 compile_one(src, obj, incs, defines, mod.get("extra_flags", ()))
             extra_objs.append(obj)
     else:

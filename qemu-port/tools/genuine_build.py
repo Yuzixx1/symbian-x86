@@ -26,6 +26,7 @@ Self-check: `--selftest` runs parse_def over the genuine .def files
 synthetic cases, reporting parsed/mapped/failed counts.
 """
 import argparse
+import hashlib
 import os
 import re
 import shlex
@@ -124,6 +125,108 @@ def compile_one(src, dst, includes, defines):
     cmd += [f"-D{d}" for d in defines]
     cmd += ["-c", str(src), "-o", str(dst)]
     sh(*cmd, check=True)
+
+
+# --- dependency-keyed object cache ---------------------------------------
+# Shared by every component builder that reuses compiled objects.  Source
+# mtime is NOT a valid cache key: a changed header leaves every object that
+# includes it silently stale (the PHASE-25 gdi build "silently broken since
+# 11-27", and the PHASE-30 stale playbackgc.o that linked the old MStreamBuf
+# vtable after the s32strm.h ABI fix).  The honest key is the compile command
+# plus the CONTENT of every file in the object's include closure, taken from
+# the compiler's own -MD depfile written by the last compile.
+
+def object_depfile(obj):
+    """Sidecar .d path the compiler's -MD writes the include closure into."""
+    return Path(str(obj) + ".d")
+
+
+def object_keyfile(obj):
+    """Sidecar .key holding the closure hash of the last successful compile."""
+    return Path(str(obj) + ".key")
+
+
+def _depfile_names(depfile):
+    """Dependency paths from a gcc -MD depfile (first token is the target).
+
+    gcc escapes spaces ('\\ ') and folds long lists with backslash-newline;
+    the port tree lives under a path with a space, so unescape after
+    splitting on unescaped whitespace.
+    """
+    text = Path(depfile).read_text()
+    if ":" in text:
+        text = text.split(":", 1)[1]
+    text = text.replace("\\\n", " ")
+    names = []
+    for token in re.split(r"(?<!\\)\s+", text):
+        name = token.replace("\\ ", " ").strip()
+        if name:
+            names.append(name)
+    return names
+
+
+def _closure_hash(cmd, deps):
+    """SHA-256 of the command line plus every dependency file's CONTENT."""
+    h = hashlib.sha256()
+    for a in cmd:
+        h.update(str(a).encode("utf-8", "replace"))
+        h.update(b"\0")
+    for d in sorted(deps):
+        h.update(d.encode("utf-8", "replace"))
+        h.update(b"\0")
+        try:
+            with open(d, "rb") as f:
+                for chunk in iter(lambda: f.read(1 << 16), b""):
+                    h.update(chunk)
+        except OSError:
+            # A dependency vanished: force a rebuild with a unique poison.
+            h.update(b"\x00cache-key-missing-dependency\x00")
+    return h.hexdigest()
+
+
+def _keyed_cmd(obj, cmd):
+    """The exact argv compile_cached() runs; both key sides use it."""
+    return [str(a) for a in cmd] + ["-MD", "-MF", str(object_depfile(obj))]
+
+
+def object_is_stale(obj, cmd):
+    """True when `obj` must be recompiled with `cmd` (the full compile argv).
+
+    Stale means: no object yet, no key/depfile sidecars, a dependency file
+    from the last closure is gone, or the command or any file in the include
+    closure changed content since the last compile.  The depfile is written
+    by compile_cached() itself, so the closure is always the compiler's own
+    view, not a guessed include path.
+    """
+    obj = Path(obj)
+    if not obj.exists():
+        return True
+    key, dep = object_keyfile(obj), object_depfile(obj)
+    if not key.exists() or not dep.exists():
+        return True
+    deps = _depfile_names(dep)
+    if any(not Path(d).exists() for d in deps):
+        return True
+    return key.read_text().strip() != _closure_hash(_keyed_cmd(obj, cmd), deps)
+
+
+def compile_cached(obj, cmd, runner):
+    """Compile `obj` with `cmd`, recording the -MD closure and its key.
+
+    `runner` is the builder's own subprocess wrapper (it strips the
+    harness LD_LIBRARY_PATH); it must return a CompletedProcess.  The -MD
+    -MF flags are appended here and inside the key so object_is_stale()
+    always compares against exactly the command that produced the object.
+    """
+    cmd = _keyed_cmd(obj, cmd)
+    r = runner(*cmd)
+    if r.returncode == 0 and object_depfile(obj).exists():
+        # A preprocessor-less input (plain .s) writes no depfile: the object
+        # then has no closure to key on and stays always-stale (correct, and
+        # those inputs are generated per build anyway).
+        object_keyfile(obj).write_text(
+            _closure_hash(cmd, _depfile_names(object_depfile(obj))) + "\n")
+    return r
 
 
 # .def EXPORTS line: [alias =] name @ ordinal [NONAME|DATA|...] [; comment]

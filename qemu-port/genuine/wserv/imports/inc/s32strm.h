@@ -8,9 +8,15 @@
 // small subset of the stream API.
 //
 // This file declares exactly that subset so the unmodified genuine sources
-// compile.  The implementations live in genuine/gdi/imports/estor_stub.cpp
-// (link-only stubs: gdi/bitgdi/fbscli are built here without the real ESTOR
-// stream store, which is not in this tree).
+// compile.  The implementations live in genuine/wserv/imports/
+// stream_shims.cpp (WSERV.E32/WS32.DLL statically link this in-memory
+// implementation; bitgdi/gdi/fbscli instead import the genuine ESTOR.DLL
+// built by genuine/estor).
+//
+// [PH27] MStreamBuf below is now the GENUINE s32buf.h class, not a
+// port-invented shape: the genuine ESTOR.DLL code that bitgdi calls
+// dispatches through that vtable on buffers this shim constructs, so the
+// virtual set and order are ABI (see the class comment).
 //
 // Nothing in this header may shadow a header that really exists in the tree.
 #ifndef __S32STRM_H_STUB__
@@ -45,6 +51,7 @@ public:
 	TStreamPos() : iPos(0) {}
 	TStreamPos(TInt aPos) : iPos(aPos) {}
 	TInt Value() const { return iPos; }
+	TInt Offset() const { return iPos; }
 	TStreamPos operator+(TInt aOffset) const { return TStreamPos(iPos+aOffset); }
 	TStreamPos operator-(TInt aOffset) const { return TStreamPos(iPos-aOffset); }
 	TStreamPos& operator+=(TInt aOffset) { iPos+=aOffset; return *this; }
@@ -56,28 +63,97 @@ private:
 	TInt iPos;
 	};
 
+/** Seek base (genuine s32buf.h TStreamLocation). */
+enum TStreamLocation
+	{
+	EStreamBeginning,
+	EStreamMark,
+	EStreamEnd
+	};
+
+/** Stream-to-stream transfer limit (genuine s32buf.h shape; the port's
+ * buffers never take the DoReadL/DoWriteL transfer slots, they leave
+ * KErrNotSupported like the genuine defaults). */
+class TStreamTransfer
+	{
+public:
+	enum TUnlimited { EUnlimited };
+	TStreamTransfer() : iValue(-1) {}
+	TStreamTransfer(TInt aMaxLength) : iValue(aMaxLength) {}
+	TStreamTransfer(TUnlimited) : iValue(-1) {}
+	TBool operator==(TInt aLength) const { return iValue==aLength; }
+	TBool operator>(TInt aLength) const { return iValue<0 || iValue>aLength; }
+	TStreamTransfer operator-(TInt aLength) const
+		{ return iValue<0 ? TStreamTransfer(EUnlimited) : TStreamTransfer(iValue-aLength); }
+	TStreamTransfer& operator-=(TInt aLength)
+		{ if (iValue>=0) iValue-=aLength; return *this; }
+	TInt Left() const { return iValue<0 ? KMaxTInt : iValue; }
+private:
+	TInt iValue;
+	};
+
+class MStreamInput;
+class MStreamOutput;
+
 /** Stream buffer base (ESTOR): the byte sink/source behind RRead/RWriteStream.
  *
- * The SDK's classification of readable/writable buffers (TRead) and its seek
- * modes are kept; the concrete buffers below are this port's own, implemented
- * in genuine/wserv/imports/stream_shims.cpp over descriptors and over the
- * genuine CBufBase (whose Reset/Write/InsertL/ExpandL/ResizeL are EUSER
- * exports, so the buffer object itself is the real one).
+ * [PH27] This declaration is the GENUINE one (estor inc/store/s32buf.h), not
+ * a port-invented shape.  It matters beyond compilation: genuine ESTOR.DLL
+ * is a resident provider in this port (bitgdi/gdi import
+ * RReadStream::ReadUint16L etc. from it), and the genuine code running there
+ * dispatches reads and writes VIRTUALLY through the vtable the genuine header
+ * declares -- slot 2 is DoReadL(TAny*,TInt), slot 5 DoWriteL(const TAny*,TInt),
+ * slot 8 DoSeekL.  A port-constructed buffer handed to genuine code (exactly
+ * what CPlaybackGc::InternalizeL does: RBufReadStream::Open over the redraw
+ * store's CBufSeg, passed through CFbsBitGc::InternalizeL into ESTOR) is
+ * called at those slots.  The previous port-invented interface (a virtual
+ * destructor, then TellL/SeekL/DoRead/DoWrite) put TellL at slot 2, so
+ * genuine DoReadL landed on TellL, which returned the position instead of
+ * reading: every read "succeeded" with zero bytes consumed and garbage in
+ * the target, silently (PHASE-27 boot 3 measured it as
+ * "WSRVPLAY: Internalize origin=(2,16711680) clipRectSet=-1" -- the gc blob
+ * re-read from its start).  Writes only worked by accident: genuine
+ * DoWriteL(TAny*,TInt) happened to land on the port's DoWrite at slot 5.
+ * The concrete buffers below now implement the genuine virtuals, so both
+ * directions dispatch correctly.
  */
 class MStreamBuf
 	{
 public:
-	enum TRead { ERead, EWrite };
-	enum TSeek { EStart, ECurrent, EEnd };
-
-	virtual ~MStreamBuf();
-
-	virtual TStreamPos TellL(TRead aRead) const = 0;
-	virtual void SeekL(TRead aRead, TStreamPos aPos) = 0;
-	/** Reads up to aLength bytes and returns the count actually read. */
-	virtual TInt DoRead(TAny* aPtr, TInt aLength) = 0;
-	/** Writes aLength bytes, growing the underlying buffer as needed. */
-	virtual void DoWrite(const TAny* aPtr, TInt aLength) = 0;
+	enum TRead { ERead = 0x01 };
+	enum TWrite { EWrite = 0x02 };
+	/** Type of mark in a stream (genuine s32buf.h: ERead/EWrite as flags). */
+	typedef TInt TMark;
+public:
+	// Genuine public helpers (s32buf.h/s32buf.inl): non-virtual, dispatching
+	// the virtuals above.
+	TInt ReadL(TAny* aPtr, TInt aMaxLength)
+		{ return DoReadL(aPtr, aMaxLength); }
+	void WriteL(const TAny* aPtr, TInt aLength)
+		{ DoWriteL(aPtr, aLength); }
+	void SeekL(TMark aMark, TStreamPos aPos)
+		{ DoSeekL(aMark, EStreamBeginning, aPos.Offset()); }
+	TStreamPos TellL(TRead) const
+		{ return ((MStreamBuf*)this)->DoSeekL(ERead, EStreamMark, 0); }
+	TStreamPos TellL(TWrite) const
+		{ return ((MStreamBuf*)this)->DoSeekL(EWrite, EStreamMark, 0); }
+protected:
+	MStreamBuf() {}
+private:
+	MStreamBuf(const MStreamBuf&);
+	MStreamBuf& operator=(const MStreamBuf&);
+	// The genuine virtual interface (s32buf.h declaration order -- the ABI
+	// that ESTOR.DLL's ReadL/WriteL/TellL dispatch through; no virtual
+	// destructor, exactly like the genuine class):
+	virtual void DoRelease();                                                    // slot 0
+	virtual void DoSynchL();                                                      // slot 1
+	virtual TInt DoReadL(TAny* aPtr, TInt aMaxLength);                           // slot 2
+	virtual TInt DoReadL(TDes8& aDes, TInt aMaxLength, TRequestStatus& aStatus); // slot 3
+	virtual TStreamTransfer DoReadL(MStreamInput& anInput, TStreamTransfer aTransfer); // slot 4
+	virtual void DoWriteL(const TAny* aPtr, TInt aLength);                       // slot 5
+	virtual TInt DoWriteL(const TDesC8& aDes, TInt aMaxLength, TRequestStatus& aStatus); // slot 6
+	virtual TStreamTransfer DoWriteL(MStreamOutput& anOutput, TStreamTransfer aTransfer); // slot 7
+	virtual TStreamPos DoSeekL(TMark aMark, TStreamLocation aLocation, TInt anOffset); // slot 8
 	};
 
 /** Descriptor-backed read buffer. */
@@ -85,10 +161,9 @@ class TDesReadBuf : public MStreamBuf
 	{
 public:
 	void Open(const TDesC8& aDes) { iDes=&aDes; iPos=0; }
-	TStreamPos TellL(TRead) const { return TStreamPos(iPos); }
-	void SeekL(TRead, TStreamPos aPos) { iPos=aPos.Value(); }
-	TInt DoRead(TAny* aPtr, TInt aLength);
-	void DoWrite(const TAny*, TInt) { iPos=iPos; }
+private:
+	TInt DoReadL(TAny* aPtr, TInt aMaxLength);
+	TStreamPos DoSeekL(TMark aMark, TStreamLocation aLocation, TInt anOffset);
 private:
 	const TDesC8* iDes;
 	TInt iPos;
@@ -99,10 +174,9 @@ class TDesWriteBuf : public MStreamBuf
 	{
 public:
 	void Open(TDes8& aDes) { iDes=&aDes; iPos=0; }
-	TStreamPos TellL(TRead) const { return TStreamPos(iPos); }
-	void SeekL(TRead, TStreamPos aPos) { iPos=aPos.Value(); }
-	TInt DoRead(TAny*, TInt) { return 0; }
-	void DoWrite(const TAny* aPtr, TInt aLength);
+private:
+	void DoWriteL(const TAny* aPtr, TInt aLength);
+	TStreamPos DoSeekL(TMark aMark, TStreamLocation aLocation, TInt anOffset);
 private:
 	TDes8* iDes;
 	TInt iPos;
@@ -113,10 +187,10 @@ class CBufStreamBuf : public MStreamBuf
 	{
 public:
 	void Open(const CBufBase& aBuf, TInt aPos) { iBuf=&aBuf; iPos=aPos; }
-	TStreamPos TellL(TRead) const { return TStreamPos(iPos); }
-	void SeekL(TRead, TStreamPos aPos) { iPos=aPos.Value(); }
-	TInt DoRead(TAny* aPtr, TInt aLength);
-	void DoWrite(const TAny* aPtr, TInt aLength);
+private:
+	TInt DoReadL(TAny* aPtr, TInt aMaxLength);
+	void DoWriteL(const TAny* aPtr, TInt aLength);
+	TStreamPos DoSeekL(TMark aMark, TStreamLocation aLocation, TInt anOffset);
 private:
 	const CBufBase* iBuf;
 	TInt iPos;

@@ -109,6 +109,9 @@ void FbMirrorReset();                // reset the VBE text-mirror cursor/grid
 // output still goes to COM1 and 0xB8000 but never touches the framebuffer, so
 // a full-screen GUI app's pixels cannot be scrolled away by console text.
 void QemuFbMirrorSet(int aOn);       // aOn != 0 = suspend LFB mirror
+// The genuine window server registered switch-on-screen handling: it owns
+// the framebuffer now, kernel-side LFB text stays off until the server dies.
+void QemuWsTakesScreen(TUint aPid);  // aPid = the calling window server's pid
 void MouseGeometryReset();           // clamp/refresh the PS/2 cursor
 
 

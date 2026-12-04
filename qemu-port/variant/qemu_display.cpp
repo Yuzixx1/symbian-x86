@@ -597,7 +597,30 @@ static TInt DisplayHalFunction(TAny*, TInt aFunction, TAny* a1, TAny*)
         return KErrNone;
         }
     if (aFunction == EDisplayHalWsRegisterSwitchOnScreenHandling)
+        {
+        // [PH27] Genuine: the window server registered to handle screen
+        // switch-on (the reference template LCD driver records
+        // iWsSwitchOnScreen = (TBool)a1 here, bsptemplate lcd.cpp:839;
+        // the genuine WSTOP.CPP:473 / EWSRV ws_main.cpp:2137 call it with
+        // ETrue).  On this port that is also the moment the framebuffer's
+        // ownership passes from the kernel debug text mirror to the window
+        // server's compose output: hand it over.  Measured in ph27 boot 1:
+        // WSERV's compose blitted blue straight into the LFB and the
+        // kernel text mirror erased it within milliseconds -- this
+        // registration is the genuine point to make the mirror yield.
+        TBool state = (TBool)a1;   // us_exec.cpp:5790 passes aState as a1
+        if (state)
+            {
+            TUint pid = 0;
+            DThread* t = &Kern::CurrentThread();
+            if (t && t->iOwningProcess)
+                pid = (TUint)t->iOwningProcess->iId;
+            QemuWsTakesScreen(pid);
+            KPrintf("DISPLAY: window server (pid=%u) registered switch-on-screen handling; LFB now UI-owned\r\n",
+                    pid);
+            }
         return KErrNone;
+        }
     // Raw HALData::TAttribute numbers (hal_data.h): some callers ask the
     // kernel display HAL group with attribute numbers directly rather than
     // through the EDisplayHal* function set.  a1 is then a user TInt*.

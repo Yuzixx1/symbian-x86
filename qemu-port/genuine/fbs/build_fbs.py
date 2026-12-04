@@ -30,13 +30,15 @@ What this file adds:
    takes the non-GCE software path (no surfaceupdateclient / acceleration).
 
 2. Link-only stubs for libraries the MMPs name but that this tree does not
-   ship (estor, ecom, hal for FBSERV, efsrv, sgresource).  Headers the SDK
-   would provide and the tree lacks (estor.h, fntstore.h, openfont.h, barsc.h,
-   ecom/, sgresource/) live in imports/inc/ as substitute headers.  The font
-   store is NOT stubbed: FNTSTR.DLL (built by genuine/fonts/fntstr/
-   build_fntstr.py from the genuine fontstore sources) is a PE2 import
-   provider, so FBSERV's CFontStore/CBitmapFont calls bind to the genuine
-   DLL's export ordinals.
+   ship (hal for FBSERV, sgresource).  Headers the SDK would provide and the
+   tree lacks (estor.h, barsc.h, ecom/, sgresource/) live in imports/inc/ as
+   substitute headers.  The font store and the stream store are NOT stubbed:
+   FNTSTR.DLL (built by genuine/fonts/fntstr/build_fntstr.py from the genuine
+   fontstore sources) and ESTOR.DLL (built by genuine/estor/build_estor.py
+   from the genuine store sources) are PE2 import providers, so FBSERV's
+   CFontStore/CBitmapFont calls and every stream/store transfer bind to the
+   genuine DLLs' export ordinals.  The retired estor_stub.cpp and s32*.h
+   substitutes are kept as imports/*.retired.
 
 Usage (from qemu-port/):
   python3 genuine/fbs/build_fbs.py                  # SCDV.DLL + FBSERV.E32
@@ -97,6 +99,19 @@ FNTSTR = REPO / "upstream-symbian" / "oss.FCL.sf.os.textandloc" / \
 # rasteriser -- the local KErrNotSupported link stub
 # imports/ecom_stub.cpp used to answer every query with a leave.
 OSSRV = REPO / "upstream-symbian" / "oss.FCL.sf.os.ossrv"
+# The genuine stream store, built by genuine/estor/build_estor.py into
+# genuine/build/ESTOR.DLL.  Bound here as a PE2 import provider (the same
+# migration genuine/fonts/fntstr/build_fntstr.py made) so every store/stream
+# transfer -- CBitwiseBitmap::ConstructL's RFileBuf/RStoreReadStream reads that
+# decode .mbm files (the EIKSRVS LoadBitmapCursorsL gate), FBSMBMC's
+# CShiftedFileStore cache opens -- executes the genuine ESTOR bodies instead of
+# the link-only stub, which answered every transfer with KErrNotSupported.
+# Its genuine INC headers (S32FILE.H/S32STD.H/...) replace the retired
+# imports/inc s32*.h substitutes so the mangled references land on the exact
+# estor3.def ordinals the loader binds from ESTOR.DLL.
+STORE = REPO / "upstream-symbian" / "oss.FCL.sf.os.persistentdata" / \
+    "persistentstorage" / "store"
+STORE_INC = STORE / "INC"
 
 # --- casefold include tree -------------------------------------------------
 # Genuine sources spell includes case-insensitively (<FBS.H> vs <fbs.h>, and
@@ -113,10 +128,14 @@ CASEFOLD_DIRS = {
          # fntstore.h/openfont.h so FBSERV's references mangle to the exact
          # fntstr2U.def ordinals the loader binds from FNTSTR.DLL.
          FNTSTR / "inc",
+         # The genuine stream-store headers, before imports/inc so any
+         # substitute left there cannot shadow them.
+         STORE_INC,
          IMPORTS / "inc"],
     "graphics": [GDI / "inc", FBS / "inc", FBS / "sfbs", SCREENDRIVER / "inc",
                  SCREENDRIVER / "sgeneric", GDI / "lookuptable",
-                 COMMONGFX, SURFACEUPDATE, FNTSTR / "inc", IMPORTS / "inc"],
+                 COMMONGFX, SURFACEUPDATE, FNTSTR / "inc", STORE_INC,
+                 IMPORTS / "inc"],
     "graphics/gdi": [GDI / "inc"],
     "bitgdi": [BITGDI / "inc"],
     "sgresource": [SG / "graphicsresourceinterface" / "inc"],
@@ -238,11 +257,19 @@ PROVIDER_DEFS = [
     # The genuine font store (genuine/build/FNTSTR.DLL, from
     # genuine/fonts/fntstr/build_fntstr.py): a PE2 import provider now, not a
     # stub.  Its fntstr2U.def ordinals are the ones the loader binds for every
-    # CFontStore/CBitmapFont call, exactly as on real hardware.  NB ESTOR is
-    # still stubbed here, so FNTBODY's .gdr font-file loading (which streams
-    # through the store APIs) still returns KErrNotSupported.
+    # CFontStore/CBitmapFont call, exactly as on real hardware.
     ("fntstr", REPO / "upstream-symbian" / "oss.FCL.sf.os.textandloc" /
      "fontservices" / "fontstore" / "eabi" / "fntstr2U.def"),
+    # The genuine stream store (genuine/build/ESTOR.DLL, from
+    # genuine/estor/build_estor.py): a PE2 import provider now, not a stub.
+    # Its estor3.def ordinals are the ones the loader binds for every
+    # RReadStream/RWriteStream/CFileStore/RFileBuf transfer -- the imports/
+    # estor_stub.cpp link stub (retired) answered each with KErrNotSupported,
+    # which is the measured -5 that killed EIKSRVS at
+    # CEikServAppUi::LoadBitmapCursorsL's CFbsBitmap::Load of the genuine
+    # avkon2.mbm (CBitwiseBitmap::ConstructL -> CShiftedFileStore::FromL ->
+    # stream reads), and equally blocked FNTBODY's .gdr font-file loading.
+    ("estor", STORE / "eabi" / "estor3.def"),
     # The genuine ECOM client (genuine/build/ECOM.DLL, from
     # genuine/ecom/build_ecom.py): the provider whose ordinals the loader
     # binds for every REComSession call FBSERV makes.  Replaces the
@@ -510,7 +537,13 @@ def build_module(name, mod, euser, compile_only=False):
         compile_one(src, obj, incs, defines, flags)
         objs.append(obj)
 
-    undef = undefined_in(objs) - defined_symbols(objs) - {"__divdi3"}
+    # The two __init_array bounds are defined by the link script
+    # (genuine/link_server.ld folds .init_array into .data behind them, the
+    # shape genuine/wserv/link_wserv.ld established); at object level they are
+    # only weak references from user/start.S, exactly like __divdi3 a
+    # linker-provided symbol rather than an unresolved one.
+    undef = undefined_in(objs) - defined_symbols(objs) \
+        - {"__divdi3", "__init_array_start", "__init_array_end"}
     providers = provider_exports()
     order = {key: index for index, (key, _) in enumerate(PROVIDER_DEFS)}
     imports, unknown = [], []

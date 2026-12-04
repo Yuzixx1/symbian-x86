@@ -19,8 +19,8 @@ proven genuine-source pipeline; PE2 packing with N EUSER ordinals is
 genuine/pack_multi.py.  What is added here is the piece neither provides:
 a DLL image that has BOTH many EUSER imports and a genuine export directory.
 
-Components that are linked by the MMPs but absent from this tree (estor, bafl
--- and the SDK headers s32*/estor.h/openfont.h/fntstore.h/barsc.h/barsread.h/
+Components that are linked by the MMPs but absent from this tree (bafl
+-- and the SDK headers estor.h/openfont.h/barsc.h/barsread.h/
 bautils.h) are supplied as link-only stubs under genuine/gdi/imports/.  EFSRV
 is NOT one of them: the file-server client is a PE2 provider
 (kernelhwsrv/userlibandfileserver/fileserver/eabi/efsrvu.def), so every
@@ -86,6 +86,18 @@ SG = UP / "graphicsresourceservices"
 # mangled references match the fntstr2U.def ordinals the loader binds.
 FNTSTR = REPO / "upstream-symbian" / "oss.FCL.sf.os.textandloc" / \
     "fontservices" / "fontstore"
+# The genuine stream store, built by genuine/estor/build_estor.py into
+# genuine/build/ESTOR.DLL: a PE2 import provider (the migration
+# genuine/fonts/fntstr/build_fntstr.py made).  FBSCLI.DLL's
+# CBitwiseBitmap::ConstructL -- the .mbm decode behind CFbsBitmap::Load, the
+# EIKSRVS LoadBitmapCursorsL gate -- streams through RFileBuf/RStoreReadStream
+# and must run the genuine ESTOR bodies; the retired imports/estor_stub.cpp
+# answered every transfer with KErrNotSupported (-5).  The genuine store INC
+# headers replace the retired imports/inc s32*.h substitutes so the mangled
+# references land on the exact estor3.def ordinals the loader binds.
+STORE = REPO / "upstream-symbian" / "oss.FCL.sf.os.persistentdata" / \
+    "persistentstorage" / "store"
+STORE_INC = STORE / "INC"
 
 # --- casefold include tree -------------------------------------------------
 # Genuine sources say <gdi.h>, <bitstd.h>, <graphics/lookuptable.h> ... while
@@ -100,9 +112,12 @@ CASEFOLD_DIRS = {
          # The genuine fontstore headers: they shadow imports/inc's substitute
          # fntstore.h/openfont.h so client references mangle to the exact
          # fntstr2U.def names the loader binds from FNTSTR.DLL.
-         FNTSTR / "inc"],
+         FNTSTR / "inc",
+         # The genuine stream-store headers (s32std.h/s32file.h/...): the
+         # retired imports/inc substitutes must never shadow them.
+         STORE_INC],
     "graphics": [GDI / "inc", FBS / "inc", FBS / "sfbs", SCREENDRIVER / "inc",
-                 GDI / "lookuptable", FNTSTR / "inc"],
+                 GDI / "lookuptable", FNTSTR / "inc", STORE_INC],
     "graphics/gdi": [GDI / "inc"],
     "sgresource": [SG / "graphicsresourceinterface" / "inc"],
     "bitgdi": [BITGDI / "inc"],
@@ -192,6 +207,14 @@ PROVIDER_DEFS = [
     # stub.  Its fntstr2U.def ordinals are the ones the loader binds for every
     # CBitmapFont/CFontStore call, exactly as on real hardware.
     ("fntstr", FNTSTR / "eabi" / "fntstr2U.def"),
+    # The genuine stream store (genuine/build/ESTOR.DLL, from
+    # genuine/estor/build_estor.py): a PE2 import provider now, not a stub.
+    # Its estor3.def ordinals are the ones the loader binds for every
+    # RReadStream/RWriteStream/CFileStore/RFileBuf transfer; the retired
+    # imports/estor_stub.cpp answered each with KErrNotSupported, which is
+    # the measured -5 leave at CShiftedFileStore::FromL that killed EIKSRVS
+    # at CEikServAppUi::LoadBitmapCursorsL's CFbsBitmap::Load of avkon2.mbm.
+    ("estor", STORE / "eabi" / "estor3.def"),
 ]
 
 

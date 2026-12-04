@@ -43,6 +43,13 @@ static TUint sGuiMirrorPids[KMaxGuiMirrorPids] = {0, 0, 0, 0};
 static TInt  sGuiMirrorCount = 0;
 static TUint sMirrorShellPid = 0;
 static volatile TBool sChildTookMirror = EFalse;
+// [PH27] Set when the genuine window server registers switch-on-screen
+// handling (HAL EDisplayHalWsRegisterSwitchOnScreenHandling, the genuine
+// "wserv owns the screen" call): while set, kernel-side text NEVER touches
+// the LFB -- a real phone shows no kernel debug text over the UI either;
+// COM1 keeps everything.  Cleared when the last GUI mirror owner (the
+// window server) dies, on the existing reap path below.
+static volatile TBool sWsOwnsScreen = EFalse;
 
 static TBool IsGuiMirrorOwner(TUint aPid)
     {
@@ -596,6 +603,15 @@ namespace
         {
         if (gTextMode)
             return;   // boot console: kVram is the screen, there is no LFB yet
+        // [PH27] Window-server ownership: once the genuine WSERV has the
+        // screen, no kernel-side text output may repaint the LFB -- not the
+        // server's own RDebug markers, not any other process's debug
+        // chatter, not the child-handback below (a non-owner process
+        // printing used to resume the mirror and wipe the UI pixels; ph27
+        // boot 1 measured the compose's blit erased within milliseconds by
+        // exactly that path).
+        if (sWsOwnsScreen)
+            return;
         // A graphical parent (DESKTOP) keeps its own RDebug markers on COM1
         // even after a child has taken the mirror back over.
         TUint pid = 0;
@@ -694,6 +710,28 @@ void FbMirrorReset()
 void QemuFbMirrorSet(int aOn)
     {
     gFbMirrorSuspended = aOn ? ETrue : EFalse;
+    }
+
+// [PH27] Window-server screen ownership: called by the display HAL handler
+// when a genuine window server registers switch-on-screen handling
+// (UserSvr::WsRegisterSwitchOnScreenHandling, us_exec.cpp:5787 ->
+// Exec::HalFunction(EDisplayHalWsRegisterSwitchOnScreenHandling); the
+// genuine template LCD driver records the same fact as iWsSwitchOnScreen,
+// bsptemplate lcd.cpp:839).  On this port that registration is the moment
+// the framebuffer stops being the kernel debug console and becomes the
+// window server's composition target: register the caller as a GUI mirror
+// owner (the existing reap path resumes the mirror when the server dies)
+// and mute all kernel-side LFB text (see FbPutC's sWsOwnsScreen check --
+// without it, every serial character scrolls the server's composed pixels
+// away; ph27 boot 1 measured exactly that, compose blit then mirror
+// erase).
+void QemuWsTakesScreen(TUint aPid)
+    {
+    if (!aPid)
+        return;
+    AddGuiMirrorOwner(aPid);
+    sWsOwnsScreen = ETrue;
+    QemuFbMirrorSet(1);
     }
 
 static void VgaInit()
@@ -3362,6 +3400,10 @@ static void ShellMain(TAny* /*aPtr*/)
         // muted after it leaves the screen.
         if (sGuiMirrorCount && ReapGuiMirrorOwners() && !sGuiMirrorCount)
             {
+            // [PH27] the window server (the last GUI mirror owner) died:
+            // the screen is no longer UI-owned, kernel text may mirror
+            // again.
+            sWsOwnsScreen = EFalse;
             if (sChildTookMirror)
                 {
                 // A non-graphics child already resumed the mirror and painted
