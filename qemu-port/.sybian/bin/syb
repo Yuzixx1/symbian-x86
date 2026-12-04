@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""syb — the single entry point for anything that uses the QEMU slot.
+
+Design: docs/COORDINATION_SYSTEM_DESIGN.md §2.0–§2.2 (Step 1). It wraps a
+command without modifying it: takes the slot flock (unless the command
+takes it itself), namespaces the run's artifacts, tees output, and writes
+a machine-readable verdict.
+
+Usage (cwd-independent; paths resolve from this file's location):
+    syb run [--keep-images] [--expected "one line"] -- COMMAND [ARGS...]
+    syb boot ...        # alias for run, per the design's command surface
+
+Exit codes: the child's exit code; 75 when syb refused (slot busy past the
+wait budget, or a foreign QEMU is already running); 2 usage; 127 exec fail.
+Fail-open on infrastructure, fail-loud on verdict (see lib/run.py).
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+
+import run  # noqa: E402  — .sybian/lib/run.py
+
+
+def main(argv):
+    if not argv or argv[0] in ("help", "-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    if argv[0] not in ("run", "boot"):
+        print(f"syb: unknown command {argv[0]!r} — expected 'run' (alias 'boot')",
+              file=sys.stderr)
+        return 2
+    return run.main(argv[1:])
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
