@@ -76,8 +76,8 @@ qemu-port/EUSER.DLL
 qemu-port/genuine/*/patched/
 qemu-port/genuine/*/src/Cdl*.cpp
 qemu-port/genuine/bctestpane/group/bctestpane.rss
-qemu-port/host-tools/rcomp/
-qemu-port/host-tools/creconv/
+qemu-port/host-tools/rcomp/*
+qemu-port/host-tools/creconv/*
 !/qemu-port/host-tools/rcomp/shim/
 !/qemu-port/host-tools/rcomp/uidcrc/shim/
 !/qemu-port/host-tools/creconv/shim/
