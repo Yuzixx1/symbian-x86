@@ -57,3 +57,29 @@ __pycache__/
 # Binary images (screenshots, icons, generated graphics) never belong in git.
 *.png
 *.jpg
+
+# Prebuilt/proprietary binaries and font/skin assets: never commit.
+qemu-port/EUSER.DLL
+*.DLL
+*.dll
+*.exe
+*.ttf
+*.mbm
+*.mif
+*.rsc
+*.rsg
+*.mbg
+*.a
+*.lib
+*.A
+# Vendored Symbian sources (build from upstream-symbian/ + kernelhwsrv/ instead).
+qemu-port/genuine/*/patched/
+qemu-port/genuine/*/src/Cdl*.cpp
+qemu-port/genuine/bctestpane/group/bctestpane.rss
+qemu-port/host-tools/rcomp/
+qemu-port/host-tools/creconv/
+!/qemu-port/host-tools/rcomp/shim/
+!/qemu-port/host-tools/rcomp/uidcrc/shim/
+!/qemu-port/host-tools/creconv/shim/
+# Device dump staging (37 GB class): never commit.
+/Extractions from X6-00/
